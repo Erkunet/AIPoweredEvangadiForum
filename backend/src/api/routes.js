@@ -7,5 +7,10 @@ export const mainRouter = express.Router();
 
 // Authentication routes
 mainRouter.use("/auth", authRoutes);
+
+
+// Questions routes
 mainRouter.use("/questions", questionRoutes);
+
+// Answers routes
 mainRouter.use("/answers",answerRoutes);
