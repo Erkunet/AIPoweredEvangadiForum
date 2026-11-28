@@ -329,21 +329,114 @@ Rules:
     // Only accept the three allowed levels
     const levelRaw = parsed?.level;
     const level =
-      levelRaw === 'strong' || levelRaw === 'partial' || levelRaw === 'weak'
+      levelRaw === "strong" || levelRaw === "partial" || levelRaw === "weak"
         ? levelRaw
-        : 'partial';
+        : "partial";
 
     const noteRaw = parsed?.note;
     const note =
-      typeof noteRaw === 'string' && noteRaw.trim()
+      typeof noteRaw === "string" && noteRaw.trim()
         ? noteRaw.trim().slice(0, 280)
-        : 'Could not summarize fit; treat this as a partial match.';
+        : "Could not summarize fit; treat this as a partial match.";
 
     return { level, note };
   } catch (error) {
-    console.error('assessAnswerAgainstQuestionService:', error);
+    console.error("assessAnswerAgainstQuestionService:", error);
     throw new ServiceUnavailableError(
-      'AI fit check temporarily unavailable. Please try again later.',
+      "AI fit check temporarily unavailable. Please try again later.",
     );
   }
 };
+export async function getQuestionByHash(questionHash) {
+  const [questionRows] = await pool.query(
+    `SELECT
+       q.question_id,
+       q.question_hash,
+       q.user_id,
+       q.title,
+       q.content,
+       q.created_at,
+       q.updated_at,
+       u.first_name,
+       u.last_name
+     FROM questions q
+     JOIN users u ON q.user_id = u.user_id
+     WHERE q.question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  const question = questionRows[0];
+  if (!question) {
+    throw new NotFoundError("Question not found.");
+  }
+
+  const [answers] = await pool.query(
+    `SELECT
+       a.answer_id,
+       a.question_id,
+       a.user_id,
+       a.content,
+       a.created_at,
+       a.updated_at,
+       u.first_name,
+       u.last_name
+     FROM answers a
+     JOIN users u ON a.user_id = u.user_id
+     WHERE a.question_id = ?
+     ORDER BY a.created_at ASC`,
+    [question.question_id],
+  );
+
+  return {
+    ...question,
+    answers,
+  };
+}
+
+export async function getQuestionByHash(questionHash) {
+  const [questionRows] = await pool.query(
+    `SELECT
+       q.question_id,
+       q.question_hash,
+       q.user_id,
+       q.title,
+       q.content,
+       q.created_at,
+       q.updated_at,
+       u.first_name,
+       u.last_name
+     FROM questions q
+     JOIN users u ON q.user_id = u.user_id
+     WHERE q.question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  const question = questionRows[0];
+  if (!question) {
+    throw new NotFoundError("Question not found.");
+  }
+
+  const [answers] = await pool.query(
+    `SELECT
+       a.answer_id,
+       a.question_id,
+       a.user_id,
+       a.content,
+       a.created_at,
+       a.updated_at,
+       u.first_name,
+       u.last_name
+     FROM answers a
+     JOIN users u ON a.user_id = u.user_id
+     WHERE a.question_id = ?
+     ORDER BY a.created_at ASC`,
+    [question.question_id],
+  );
+
+  return {
+    ...question,
+    answers,
+  };
+}
