@@ -60,6 +60,33 @@ export async function createQuestion({ userId, title, content }) {
   return getQuestionByHash(questionHash);
 }
 
+mport {
+  getMyQuestionsService,
+} from '../service/getMyQuestions.service.js';
+
+
+// T-21 get my question
+export const getMyQuestionsController = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const userId = req.user.id;
+
+    const questions = await getMyQuestionsService(userId);
+
+    res.status(200).json({
+      success: true,
+      count: questions.length,
+      questions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 // T-10: List Questions (with optional keyword search & ?mine=true filter)
 export async function listQuestions({ search, mine, userId }) {
   const conditions = [];
