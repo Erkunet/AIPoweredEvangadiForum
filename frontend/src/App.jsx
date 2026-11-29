@@ -1,15 +1,19 @@
-import React from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
-import Layout from "./components/Layout/Layout";
-import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
-import Auth from "./pages/Auth/Auth";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Landing from "./pages/Landing/Landing";
-import AskQuestion from "./pages/AskQuestion/AskQuestion";
-import MyQuestions from "./pages/MyQuestions/MyQuestions";
+/**
+ * Route map: public pages live outside `Layout`; forum tools use `Layout` + `ProtectedRoute`.
+ * Add new `<Route>` entries here, then wire navigation in `Sidebar.jsx` and
+ * `Layout.jsx` (`getTitle` / `getSubtitle`) so the shell stays in sync.
+ */
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import Layout from './components/Layout/Layout';
+import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
+import Auth from './pages/Auth/Auth';
+import Dashboard from './pages/Dashboard/Dashboard';
+import Landing from './pages/Landing/Landing';
+import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
-import KnowledgeBase from "./pages/KnowledgeBase/KnowledgeBase";
+import MyQuestions from './pages/MyQuestions/MyQuestions';
 
 function App() {
   return (
@@ -34,7 +38,7 @@ function App() {
               path="/questions/ask"
               element={
                 <ProtectedRoute>
-                  <AskQuestion />
+                  <PostQuestion />
                 </ProtectedRoute>
               }
             />
@@ -42,12 +46,12 @@ function App() {
               path="/my-questions"
               element={
                 <ProtectedRoute>
-                  <MyQuestions />
+                  <MyQuestions/>
                 </ProtectedRoute>
               }
             />
             <Route
-              path="/question/:id"
+              path="/questions/:questionHash"
               element={
                 <ProtectedRoute>
                   <QuestionDetail />
@@ -58,7 +62,7 @@ function App() {
               path="/rag-documents"
               element={
                 <ProtectedRoute>
-                  <KnowledgeBase />
+                  <h1>RAG Documents Page</h1>
                 </ProtectedRoute>
               }
             />
@@ -73,3 +77,4 @@ function App() {
 }
 
 export default App;
+
