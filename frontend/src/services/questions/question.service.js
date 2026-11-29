@@ -1,69 +1,89 @@
-import { apiClient } from "../core/api.client.js";
+import { apiClient as api } from "../core/api.client";
 
-async function getQuestions({ search = "", mine = false } = {}) {
-  const params = {};
-  if (search.trim()) params.search = search.trim();
-  if (mine) params.mine = "true";
-
-  const { data } = await apiClient.get("/api/questions", { params });
-  return data.questions || [];
-}
-
-async function semanticSearch(query) {
-  const { data } = await apiClient.get("/api/questions/search", {
-    params: { q: query.trim() },
-  });
-  return data.questions || [];
-}
-
-async function getQuestionByHash(questionHash) {
-  const { data } = await apiClient.get(`/api/questions/${questionHash}`);
-  return data.question;
-}
-
-async function getSimilarQuestions(questionHash) {
-  const { data } = await apiClient.get(
-    `/api/questions/${questionHash}/similar`,
-  );
-  return data.questions || [];
-}
-
-async function createQuestion({ title, content }) {
-  const { data } = await apiClient.post("/api/questions", { title, content });
-  return data.question;
-}
-
-async function coachDraft({ title = "", content = "" }) {
-  const { data } = await apiClient.post("/api/questions/draft-coach", {
+/**
+ * Request AI Draft Coach feedback on a question draft before posting.
+ * Endpoint: POST /api/questions/draft-coach
+ */
+export const generateQuestionDraftCoach = async ({ title, content }) => {
+  const response = await api.post("/api/questions/draft-coach", {
     title,
     content,
   });
-  return data;
-}
+  return response.data;
+};
 
-async function postAnswer({ questionHash, content }) {
-  const { data } = await apiClient.post("/api/answers", {
-    questionHash,
+/**
+ * Publish a new question to the forum.
+ * Endpoint: POST /api/questions
+ */
+export const createQuestion = async ({ title, content }) => {
+  const response = await api.post("/api/questions", {
+    title,
     content,
   });
-  return data.answer;
-}
+  return response.data;
+};
 
-async function checkAnswerFit({ questionHash, draftAnswer }) {
-  const { data } = await apiClient.post(
-    `/api/questions/${questionHash}/answer-fit`,
-    { draftAnswer },
-  );
-  return data;
-}
+/**
+ * Fetch questions list (`GET /api/questions`)
+ * Supports `{ search, mine, ... }`
+ */
+export const getQuestions = async ({ search, mine, ...params } = {}) => {
+  const queryParams = { ...params };
+  const trimmedSearch = typeof search === "string" ? search.trim() : "";
 
-export const questionService = {
-  getQuestions,
-  semanticSearch,
-  getQuestionByHash,
-  getSimilarQuestions,
-  createQuestion,
-  coachDraft,
-  postAnswer,
-  checkAnswerFit,
+  if (trimmedSearch) {
+    queryParams.search = trimmedSearch;
+  }
+  if (mine !== undefined) {
+    queryParams.mine = mine;
+  }
+
+  const response = await api.get("/api/questions", { params: queryParams });
+  return response.data;
+};
+
+/**
+ * Semantic search (`GET /api/questions/search?query=...`)
+ */
+export const searchQuestionsSemantic = async (query, options = {}) => {
+  const trimmed = String(query || "").trim();
+  const response = await api.get("/api/questions/search", {
+    params: {
+      query: trimmed,
+      ...options,
+    },
+  });
+  return response.data;
+};
+
+/**
+ * Fetch one question with its answers.
+ * Endpoint: GET /api/questions/:questionHash
+ */
+export const getSingleQuestion = async (questionHash) => {
+  const response = await api.get(`/api/questions/${questionHash}`);
+  return response.data;
+};
+
+/**
+ * Evaluate how well an answer fits a question using AI.
+ * Endpoint: POST /api/questions/:questionHash/answer-fit
+ */
+export const assessAnswerFit = async (questionHash, answerText) => {
+  const response = await api.post(`/api/questions/${questionHash}/answer-fit`, {
+    answerText,
+  });
+  return response.data;
+};
+
+/**
+ * Fetch semantically similar questions for a given question hash.
+ * Endpoint: GET /api/questions/:questionHash/similar
+ */
+export const getSimilarQuestions = async (questionHash, params = {}) => {
+  const response = await api.get(`/api/questions/${questionHash}/similar`, {
+    params,
+  });
+  return response.data;
 };
