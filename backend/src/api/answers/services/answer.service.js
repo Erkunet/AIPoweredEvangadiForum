@@ -1,60 +1,71 @@
-import { db as pool } from "../../../../db/config.js";
+import { safeExecute } from "../../../../db/config.js";
 import {
   BadRequestError,
-  ForbiddenError,
   NotFoundError,
 } from "../../../utils/errors/index.js";
 
-export async function createAnswer({ questionHash, userId, content }) {
-  const trimmedContent = content?.trim();
-
-  if (!questionHash?.trim()) {
-    throw new BadRequestError("Question identifier is required.");
-  }
-  if (!trimmedContent || trimmedContent.length < 5) {
-    throw new BadRequestError("Answer content must be at least 5 characters.");
-  }
-
-  const [questionRows] = await pool.query(
+export const createAnswerService = async ({ questionId, content, userId }) => {
+  // 1. Check whether the question exists and get its owner
+  const questionRows = await safeExecute(
     `SELECT question_id, user_id
      FROM questions
-     WHERE question_hash = ?
+     WHERE question_id = ?
      LIMIT 1`,
-    [questionHash.trim()],
+    [questionId],
   );
 
-  const question = questionRows[0];
-  if (!question) {
+  // 2. If the question does not exist, return 404
+  if (questionRows.length === 0) {
     throw new NotFoundError("Question not found.");
   }
 
-  // Prevent users from answering their own question
+  const question = questionRows[0];
+
+  // 3. Prevent users from answering their own questions
   if (Number(question.user_id) === Number(userId)) {
-    throw new ForbiddenError("You cannot answer your own question.");
+    throw new BadRequestError("You cannot answer your own question.");
   }
 
-  const [result] = await pool.query(
+  // 4. Insert the new answer
+  const insertResult = await safeExecute(
     `INSERT INTO answers (question_id, user_id, content)
      VALUES (?, ?, ?)`,
-    [question.question_id, userId, trimmedContent],
+    [questionId, userId, content],
   );
 
-  const [createdRows] = await pool.query(
+  // 5. Get the newly created answer with author information
+  const answerRows = await safeExecute(
     `SELECT
-       a.answer_id,
-       a.question_id,
-       a.user_id,
-       a.content,
-       a.created_at,
-       a.updated_at,
-       u.first_name,
-       u.last_name
+        a.answer_id AS id,
+        a.question_id AS questionId,
+        a.content,
+        a.created_at AS createdAt,
+        a.updated_at AS updatedAt,
+        u.user_id AS authorId,
+        u.first_name AS firstName,
+        u.last_name AS lastName
      FROM answers a
-     JOIN users u ON a.user_id = u.user_id
+     INNER JOIN users u
+        ON a.user_id = u.user_id
      WHERE a.answer_id = ?
      LIMIT 1`,
-    [result.insertId],
+    [insertResult.insertId],
   );
 
-  return createdRows[0];
-}
+  const row = answerRows[0];
+
+  // 6. Return the formatted answer
+  return {
+    id: row.id,
+    questionId: row.questionId,
+    content: row.content,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    author: {
+      id: row.authorId,
+      firstName: row.firstName,
+      lastName: row.lastName,
+    },
+  };
+};
+
