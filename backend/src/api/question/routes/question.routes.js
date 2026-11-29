@@ -46,5 +46,11 @@ router.post(
   createQuestionController
 );
 
-
 export default router;
+
+// question route: // 2. Get my questions
+router.get(
+  '/mine',
+  authenticateUser,
+  getMyQuestionsController
+);
