@@ -1,183 +1,318 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+/**
+ * Dashboard: default home after login; question list, quick actions, URL-driven search.
+ * Data: `question.service.js` (`getQuestions`, `searchQuestionsSemantic`).
+ */
+
+import { useEffect, useState, useMemo } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
-  MessageSquare,
-  Plus,
-  Search,
-  Sparkles,
-  Clock,
-  BookOpen,
-  FolderOpen,
   SquarePen,
+  Layers,
+  BookOpen,
+  MessageSquare,
+  Clock,
+  User,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { questionService } from "../../services/questions/question.service";
+import {
+  getQuestions,
+  searchQuestionsSemantic,
+} from "../../services/question/question.service.js";
+import styles from "./Dashboard.module.css";
+
+function getInitials(nameOrEmail = "") {
+  const cleaned = String(nameOrEmail || "").trim();
+  if (!cleaned) return "EF";
+  const parts = cleaned.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
+}
+
+function getAvatarColor(seed = "") {
+  const palette = [
+    "#0ea5e9",
+    "#22c55e",
+    "#38bdf8",
+    "#2dd4bf",
+    "#f97316",
+    "#a855f7",
+  ];
+  let hash = 0;
+  const str = String(seed || "user");
+  for (let i = 0; i < str.length; i += 1) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function formatRelativeTime(dateInput) {
+  if (!dateInput) return "Recently";
+  const date = new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return String(dateInput);
+
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "Just now";
+
+  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const units = [
+    { name: "year", seconds: 31536000 },
+    { name: "month", seconds: 2592000 },
+    { name: "week", seconds: 604800 },
+    { name: "day", seconds: 86400 },
+    { name: "hour", seconds: 3600 },
+    { name: "minute", seconds: 60 },
+  ];
+
+  for (const unit of units) {
+    if (Math.abs(seconds) >= unit.seconds) {
+      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
+    }
+  }
+
+  return "Just now";
+}
+
+function getAuthorName(item, fallbackName = "Learner") {
+  const authorObj =
+    item?.author && typeof item.author === "object" ? item.author : null;
+
+  return (
+    authorObj?.fullName ||
+    [authorObj?.firstName, authorObj?.lastName].filter(Boolean).join(" ") ||
+    authorObj?.username ||
+    (typeof item?.author === "string" && item.author.trim()) ||
+    item?.author_name ||
+    item?.user_name ||
+    item?.username ||
+    item?.authorName ||
+    [item?.firstName, item?.lastName].filter(Boolean).join(" ") ||
+    [item?.first_name, item?.last_name].filter(Boolean).join(" ") ||
+    fallbackName
+  );
+}
+
+const getQuestionsFromResponse = (response) => {
+  const result = response?.data ?? response;
+
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.questions)) return result.questions;
+  if (Array.isArray(result?.results)) return result.results;
+  if (Array.isArray(result?.matches)) return result.matches;
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.data?.questions)) {
+    return result.data.questions;
+  }
+  if (Array.isArray(result?.data?.results)) {
+    return result.data.results;
+  }
+
+  return [];
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialQuery = searchParams.get("q") || "";
-  const initialMode =
-    searchParams.get("mode") === "semantic" ? "semantic" : "keyword";
+  const urlQuery = (searchParams.get("q") || "").trim();
+  const semanticQuery = (searchParams.get("semantic") || "").trim();
+  const filterParam = searchParams.get("filter") || "";
 
-  const [query, setQuery] = useState(initialQuery);
-  const [searchMode, setSearchMode] = useState(initialMode);
   const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const firstName = user?.firstName?.trim() || user?.first_name?.trim();
-  const welcomeLine = firstName
-    ? `Good to see you, ${firstName}.`
-    : "Welcome to the forum.";
+  const [sortOrder, setSortOrder] = useState("newest");
 
   useEffect(() => {
     let isMounted = true;
-    const activeQ = searchParams.get("q") || "";
-    const activeMode =
-      searchParams.get("mode") === "semantic" ? "semantic" : "keyword";
-
-    setQuery(activeQ);
-    setSearchMode(activeMode);
 
     async function loadQuestions() {
-      setLoading(true);
+      setIsLoading(true);
       setError("");
+
       try {
-        let results = [];
-        if (activeQ.trim() && activeMode === "semantic") {
-          results = await questionService.semanticSearch(activeQ);
+        let result;
+        if (semanticQuery) {
+          result = await searchQuestionsSemantic(semanticQuery);
+        } else if (urlQuery) {
+          result = await getQuestions({ search: urlQuery });
         } else {
-          results = await questionService.getQuestions({ search: activeQ });
+          result = await getQuestions();
         }
+
         if (isMounted) {
-          setQuestions(Array.isArray(results) ? results : []);
+          setQuestions(getQuestionsFromResponse(result));
         }
       } catch (err) {
         if (isMounted) {
+          setQuestions([]);
           setError(
             err?.response?.data?.message ||
+              err?.response?.data?.msg ||
               err?.message ||
               "Failed to load questions.",
           );
         }
       } finally {
         if (isMounted) {
-          setLoading(false);
+          setIsLoading(false);
         }
       }
     }
 
     loadQuestions();
+
     return () => {
       isMounted = false;
     };
-  }, [searchParams]);
+  }, [urlQuery, semanticQuery]);
+
+  const firstName =
+    user?.firstName?.trim() ||
+    user?.first_name?.trim() ||
+    user?.name?.trim()?.split(" ")[0] ||
+    "";
+
+  const welcomeLine = firstName
+    ? `Good to see you, ${firstName}.`
+    : "Welcome to the forum.";
+
+  const currentUserId = user?.user_id ?? user?.userId ?? user?.id ?? null;
+
+  const getReplyCount = (item) => {
+    const raw =
+      item?.replyCount ??
+      item?.reply_count ??
+      item?.answerCount ??
+      item?.answersCount ??
+      item?.answer_count ??
+      0;
+    const count = Number(raw);
+    return Number.isNaN(count) ? 0 : count;
+  };
+
+  const isOwnedByCurrentUser = (item) => {
+    if (item?.is_yours || item?.isMine || item?.mine) return true;
+    if (currentUserId == null) return false;
+    const ownerId =
+      item?.user_id ??
+      item?.userId ??
+      item?.author_id ??
+      item?.authorId ??
+      item?.author?.userId ??
+      item?.author?.id ??
+      null;
+    if (ownerId == null) return false;
+    return String(ownerId) === String(currentUserId);
+  };
+
+  const visibleQuestions = useMemo(() => {
+    const base =
+      filterParam === "yours"
+        ? questions.filter(isOwnedByCurrentUser)
+        : questions;
+
+    if (sortOrder === "oldest") {
+      return [...base].reverse();
+    }
+    return base;
+  }, [questions, filterParam, sortOrder, currentUserId]);
 
   const stats = useMemo(() => {
-    const currentUserId = user?.id ?? user?.user_id;
     const totalQuestions = questions.length;
-    const totalReplies = questions.reduce(
-      (sum, q) => sum + Number(q.answer_count ?? 0),
-      0,
-    );
-    const unanswered = questions.filter(
-      (q) => Number(q.answer_count ?? 0) === 0,
-    ).length;
-    const yours = currentUserId
-      ? questions.filter((q) => Number(q.user_id) === Number(currentUserId))
-          .length
-      : 0;
+    let totalReplies = 0;
+    let unanswered = 0;
+    let yours = 0;
+
+    for (const item of questions) {
+      const count = getReplyCount(item);
+      totalReplies += count;
+      if (count === 0) unanswered += 1;
+      if (isOwnedByCurrentUser(item)) yours += 1;
+    }
 
     return { totalQuestions, totalReplies, unanswered, yours };
-  }, [questions, user]);
+  }, [questions, currentUserId]);
 
-  const handleSearchSubmit = (e) => {
+  const openQuestion = (item) => {
+    const questionHash =
+      item?.questionHash ??
+      item?.question_hash ??
+      item?.questionId ??
+      item?.question_id ??
+      item?.id;
+
+    if (!questionHash) return;
+    navigate(`/questions/${questionHash}`);
+  };
+
+  const handleToggleYoursFilter = (e) => {
     e.preventDefault();
-    const nextParams = {};
-    if (query.trim()) {
-      nextParams.q = query.trim();
-      nextParams.mode = searchMode;
+    const nextParams = new URLSearchParams(searchParams);
+    if (filterParam === "yours") {
+      nextParams.delete("filter");
+    } else {
+      nextParams.set("filter", "yours");
     }
     setSearchParams(nextParams);
   };
 
-  const handleClearSearch = () => {
-    setQuery("");
-    setSearchParams({});
-  };
-
-  const isOwnQuestion = (q) => {
-    const currentUserId = user?.id ?? user?.user_id;
-    return currentUserId != null && Number(q.user_id) === Number(currentUserId);
-  };
+  const hasActiveFilterOrSearch = Boolean(
+    urlQuery || semanticQuery || filterParam === "yours",
+  );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Top Hero Card */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 p-6 sm:p-7 space-y-6">
-        <div>
-          <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#ea580c]">
-            Forum Home
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
-            {welcomeLine}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Start a topic, revisit your own threads, or skim the live feed.
-            Search above works from any page once you are back on Home.
-          </p>
-        </div>
+    <main className={styles.pageWrapper}>
+      <section className={styles.heroCard}>
+        <span className={styles.eyebrow}>FORUM HOME</span>
 
-        {/* 3 Quick Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link
-            to="/questions/ask"
-            className="group rounded-xl border border-gray-200/90 bg-white hover:border-[#f97316] p-4 flex items-start gap-3.5 transition"
-          >
-            <div className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-200/80 text-[#ea580c] flex items-center justify-center shrink-0">
-              <SquarePen className="w-4 h-4" />
+        <h1 className={styles.welcomeTitle}>{welcomeLine}</h1>
+
+        <p className={styles.welcomeSubtitle}>
+          Start a topic, revisit your own threads, or skim the live feed. Search
+          above works from any page once you are back on Home.
+        </p>
+
+        <div className={styles.actionGrid}>
+          <Link to="/questions/ask" className={styles.actionCard}>
+            <div className={styles.actionIconBox}>
+              <SquarePen size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-900 group-hover:text-[#ea580c] transition">
-                New question
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h2 className={styles.actionTitle}>New question</h2>
+              <p className={styles.actionDesc}>
                 Share context, errors, and what you already tried
               </p>
             </div>
           </Link>
 
-          <Link
-            to="/my-questions"
-            className="group rounded-xl border border-gray-200/90 bg-white hover:border-[#f97316] p-4 flex items-start gap-3.5 transition"
+          <button
+            type="button"
+            onClick={handleToggleYoursFilter}
+            className={`${styles.actionCard} ${
+              filterParam === "yours" ? styles.actionCardActive : ""
+            }`}
           >
-            <div className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-200/80 text-[#ea580c] flex items-center justify-center shrink-0">
-              <FolderOpen className="w-4 h-4" />
+            <div className={styles.actionIconBox}>
+              <Layers size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-900 group-hover:text-[#ea580c] transition">
-                Your topics
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h2 className={styles.actionTitle}>Your topics</h2>
+              <p className={styles.actionDesc}>
                 Filtered list of threads you authored
               </p>
             </div>
-          </Link>
+          </button>
 
-          <Link
-            to="/rag-documents"
-            className="group rounded-xl border border-gray-200/90 bg-white hover:border-[#f97316] p-4 flex items-start gap-3.5 transition"
-          >
-            <div className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-200/80 text-[#ea580c] flex items-center justify-center shrink-0">
-              <BookOpen className="w-4 h-4" />
+          <Link to="/rag-documents" className={styles.actionCard}>
+            <div className={styles.actionIconBox}>
+              <BookOpen size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-900 group-hover:text-[#ea580c] transition">
-                Knowledge base
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h2 className={styles.actionTitle}>Knowledge base</h2>
+              <p className={styles.actionDesc}>
                 Course library, uploads, and retrieval-backed context for
                 threads
               </p>
@@ -185,226 +320,182 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        <hr className="border-gray-100" />
-
-        {/* Summary Metric Cards */}
-        <div className="space-y-3">
-          <p className="text-xs text-gray-500">
-            {loading
-              ? "Loading snapshot for the list below..."
-              : "Figures below describe the newest threads in this feed (up to 100 from the API)."}
+        {isLoading ? (
+          <p className={styles.snapshotLoadingText}>
+            Loading snapshot for the list below...
           </p>
+        ) : !error ? (
+          <>
+            <hr className={styles.divider} />
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="rounded-xl border border-gray-200/90 bg-[#fafafa] p-4">
-              <div className="text-xs text-gray-500">Questions</div>
-              <div className="text-xl font-bold text-gray-900 mt-1">
-                {loading ? "—" : stats.totalQuestions}
+            <p className={styles.snapshotCaption}>
+              Figures below describe the newest threads in this feed (up to 100
+              from the API).
+            </p>
+
+            <div className={styles.statsGrid}>
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Questions</span>
+                <strong className={styles.statValue}>
+                  {stats.totalQuestions}
+                </strong>
+              </div>
+
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Replies</span>
+                <strong className={styles.statValue}>
+                  {stats.totalReplies}
+                </strong>
+              </div>
+
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Unanswered</span>
+                <strong className={styles.statValue}>{stats.unanswered}</strong>
+              </div>
+
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Yours</span>
+                <strong className={styles.statValue}>{stats.yours}</strong>
               </div>
             </div>
-
-            <div className="rounded-xl border border-gray-200/90 bg-[#fafafa] p-4">
-              <div className="text-xs text-gray-500">Replies</div>
-              <div className="text-xl font-bold text-gray-900 mt-1">
-                {loading ? "—" : stats.totalReplies}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-gray-200/90 bg-[#fafafa] p-4">
-              <div className="text-xs text-gray-500">Unanswered</div>
-              <div className="text-xl font-bold text-gray-900 mt-1">
-                {loading ? "—" : stats.unanswered}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-gray-200/90 bg-[#fafafa] p-4">
-              <div className="text-xs text-gray-500">Yours</div>
-              <div className="text-xl font-bold text-gray-900 mt-1">
-                {loading ? "—" : stats.yours}
-              </div>
-            </div>
-          </div>
-        </div>
+          </>
+        ) : null}
       </section>
 
-      {/* Search Bar (Keyword + AI Semantic Search) */}
-      <form
-        onSubmit={handleSearchSubmit}
-        className="bg-white rounded-2xl border border-gray-200/90 p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
-      >
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              searchMode === "semantic"
-                ? "Search by meaning with AI similarity..."
-                : "Search questions by keyword..."
-            }
-            className="w-full rounded-lg border border-gray-200 bg-gray-50/60 pl-9 pr-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#f97316] focus:outline-none"
-          />
-        </div>
-
-        <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSearchMode("keyword")}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
-              searchMode === "keyword"
-                ? "bg-white text-gray-900 shadow-2xs"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            Keyword
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchMode("semantic")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
-              searchMode === "semantic"
-                ? "bg-[#f97316] text-white shadow-2xs"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>AI Search</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="submit"
-            className="rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
-          >
-            Search
-          </button>
-          {searchParams.get("q") && (
-            <button
-              type="button"
-              onClick={handleClearSearch}
-              className="rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-medium px-3 py-2 transition cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      </form>
-
-      {/* Discussion Feed Card */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between gap-4">
+      <section className={styles.feedCard}>
+        <header className={styles.feedHeader}>
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Discussion feed</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className={styles.feedTitle}>Discussion feed</h2>
+            <p className={styles.feedSubtitle}>
               Your threads use a slim left accent in this list.
             </p>
           </div>
-          <span className="rounded-md bg-[#f97316] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 shrink-0">
-            Newest Threads
-          </span>
-        </div>
 
-        <div className="p-5">
-          {loading ? (
-            <div className="py-12 text-center text-sm text-gray-500">
-              Loading recent questions...
+          <button
+            type="button"
+            className={styles.newestBadge}
+            style={{ border: "none", cursor: "pointer" }}
+            onClick={() =>
+              setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))
+            }
+          >
+            {sortOrder === "newest" ? "NEWEST THREADS" : "OLDEST THREADS"}
+          </button>
+        </header>
+
+        {isLoading && (
+          <div className={styles.stateContainer}>
+            <div className={styles.spinner} aria-hidden="true" />
+            <p className={styles.loadingText}>Loading recent questions...</p>
+          </div>
+        )}
+
+        {!isLoading && error && (
+          <div className={styles.stateContainer}>
+            <div className={styles.errorBox} role="alert">
+              <p>Failed to load questions.</p>
             </div>
-          ) : error ? (
-            <div className="mx-auto max-w-md my-6 rounded-xl border border-red-200 bg-red-50/80 px-6 py-8 text-center text-sm font-medium text-red-600">
-              {error}
-            </div>
-          ) : questions.length === 0 ? (
-            <div className="mx-auto max-w-md my-6 rounded-xl bg-gray-50 border border-gray-200/70 px-6 py-10 text-center space-y-3">
-              <p className="text-sm text-gray-600">
-                No questions found. Be the first to ask!
+          </div>
+        )}
+
+        {!isLoading && !error && visibleQuestions.length === 0 && (
+          <div className={styles.stateContainer}>
+            <div className={styles.emptyBox}>
+              <p>
+                {hasActiveFilterOrSearch
+                  ? "No questions found"
+                  : "No questions found. Be the first to ask!"}
               </p>
-              <Link
-                to="/questions/ask"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold px-3.5 py-2 transition"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Ask a Question</span>
-              </Link>
             </div>
-          ) : (
-            <div className="space-y-3">
-              {questions.map((q) => {
-                const mine = isOwnQuestion(q);
-                const initials = `${(q.first_name?.[0] || "U").toUpperCase()}${(
-                  q.last_name?.[0] || ""
-                ).toUpperCase()}`;
+          </div>
+        )}
 
-                return (
-                  <Link
-                    key={q.question_hash}
-                    to={`/question/${q.question_hash}`}
-                    className={`block rounded-xl border p-4 sm:p-5 transition hover:border-orange-300 bg-[#f8fafc]/70 ${
-                      mine
-                        ? "border-l-4 border-l-[#f97316] border-gray-200/90"
-                        : "border-gray-200/80"
-                    }`}
+        {!isLoading && !error && visibleQuestions.length > 0 && (
+          <div className={styles.questionList}>
+            {visibleQuestions.map((question, index) => {
+              const questionHash =
+                question.questionHash || question.question_hash;
+              const isYours = isOwnedByCurrentUser(question);
+              const authorName = getAuthorName(
+                question,
+                isYours ? firstName || "You" : "Learner",
+              );
+              const replyCount = getReplyCount(question);
+              const replyText = `${replyCount} ${
+                replyCount === 1 ? "reply" : "replies"
+              }`;
+              const createdAt = question.createdAt || question.created_at;
+              const excerpt = question.description || question.content || "";
+              const questionId =
+                question.id ??
+                question.questionId ??
+                question.question_id ??
+                index;
+
+              return (
+                <article
+                  key={questionHash || questionId}
+                  className={`${styles.questionItem} ${
+                    isYours ? styles.questionItemMine : ""
+                  }`}
+                  onClick={() => openQuestion(question)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openQuestion(question);
+                    }
+                  }}
+                >
+                  <div
+                    className={styles.avatar}
+                    style={{ backgroundColor: getAvatarColor(authorName) }}
+                    aria-hidden="true"
                   >
-                    <div className="flex items-start gap-3.5">
-                      <span className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                        {initials}
+                    {getInitials(authorName)}
+                  </div>
+
+                  <div className={styles.questionBody}>
+                    <div className={styles.questionTopRow}>
+                      <h3 className={styles.questionTitle}>
+                        {question.title || "Untitled Question"}
+                      </h3>
+                      {isYours && (
+                        <span className={styles.yoursTag}>YOURS</span>
+                      )}
+                    </div>
+
+                    {excerpt && (
+                      <p className={styles.questionExcerpt}>{excerpt}</p>
+                    )}
+
+                    <div className={styles.questionMeta}>
+                      <span className={styles.metaItem}>
+                        <MessageSquare size={13} />
+                        {replyText}
                       </span>
 
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="text-sm sm:text-base font-bold text-gray-900 line-clamp-1">
-                            {q.title}
-                          </h3>
+                      {createdAt && (
+                        <span className={styles.metaItem}>
+                          <Clock size={13} />
+                          {formatRelativeTime(createdAt)}
+                        </span>
+                      )}
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            {typeof q.similarity === "number" && (
-                              <span className="rounded-full bg-orange-50 text-orange-700 border border-orange-200 px-2 py-0.5 text-[11px] font-medium">
-                                {Math.round(q.similarity * 100)}% match
-                              </span>
-                            )}
-                            {mine && (
-                              <span className="rounded bg-amber-100/90 text-amber-800 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">
-                                Yours
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-gray-600 line-clamp-2">
-                          {q.content}
-                        </p>
-
-                        <div className="pt-1.5 flex flex-wrap items-center gap-3 text-xs text-gray-500">
-                          <span className="inline-flex items-center gap-1 font-medium text-gray-700">
-                            <MessageSquare className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                            {q.answer_count ?? 0}{" "}
-                            {Number(q.answer_count) === 1
-                              ? "answer"
-                              : "answers"}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                            {q.created_at
-                              ? new Date(q.created_at).toLocaleDateString()
-                              : ""}
-                          </span>
-                          <span>
-                            by{" "}
-                            {mine
-                              ? "You"
-                              : `${q.first_name || ""} ${q.last_name || ""}`.trim()}
-                          </span>
-                        </div>
-                      </div>
+                      <span className={styles.metaItem}>
+                        <User size={13} />
+                        {authorName}
+                      </span>
                     </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
-    </div>
+    </main>
   );
 }
+
