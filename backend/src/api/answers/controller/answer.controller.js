@@ -1,14 +1,23 @@
-import * as answerService from "../services/answer.service.js";
+import { StatusCodes } from "http-status-codes";
+import { createAnswerService } from "../service/answer.service.js";
 
-export async function createAnswerController(req, res, next) {
+export const createAnswerController = async (req, res, next) => {
   try {
-    const answer = await answerService.createAnswer({
-      questionHash: req.body.questionHash ?? req.body.question_hash,
-      userId: req.user.id,
-      content: req.body.content,
+    const { questionId, content } = req.body;
+    const userId = req.user.id;
+
+    const result = await createAnswerService({
+      questionId,
+      content,
+      userId,
     });
-    res.status(201).json({ answer });
-  } catch (err) {
-    next(err);
+
+    res.status(StatusCodes.CREATED).json({
+      success: true,
+      message: "Answer posted successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
   }
-}
+};
