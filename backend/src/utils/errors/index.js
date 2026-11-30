@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { StatusCodes } from 'http-status-codes';
-=======
 import { StatusCodes } from "http-status-codes";
->>>>>>> origin/main
 
 class CustomAPIError extends Error {
   constructor(message) {
@@ -17,16 +13,6 @@ export class BadRequestError extends CustomAPIError {
   }
 }
 
-<<<<<<< HEAD
-export class NotFoundError extends CustomAPIError {
-  constructor(message) {
-    super(message);
-    this.statusCode = StatusCodes.NOT_FOUND; // 404
-  }
-}
-
-=======
->>>>>>> origin/main
 export class UnauthenticatedError extends CustomAPIError {
   constructor(message) {
     super(message);
@@ -34,8 +20,6 @@ export class UnauthenticatedError extends CustomAPIError {
   }
 }
 
-<<<<<<< HEAD
-=======
 export class ForbiddenError extends CustomAPIError {
   constructor(message) {
     super(message);
@@ -50,7 +34,6 @@ export class NotFoundError extends CustomAPIError {
   }
 }
 
->>>>>>> origin/main
 export class ServiceUnavailableError extends CustomAPIError {
   constructor(message) {
     super(message);
@@ -59,7 +42,3 @@ export class ServiceUnavailableError extends CustomAPIError {
 }
 
 export default CustomAPIError;
-<<<<<<< HEAD
-
-=======
->>>>>>> origin/main

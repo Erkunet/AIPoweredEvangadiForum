@@ -68,11 +68,7 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
 
       <form className={styles.navbar__search} onSubmit={handleSearchSubmit}>
         <div className={styles['navbar__search-icon']}>
-<<<<<<< HEAD
-          <Search size={16} />
-=======
           <Search size={15} />
->>>>>>> origin/main
         </div>
         <input
           id='search'
