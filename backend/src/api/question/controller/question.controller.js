@@ -76,16 +76,42 @@ export async function getQuestionByHash(questionHash) {
   };
 }
 
-export const getMyQuestionsController = async (req, res, next) => {
+// T-10: Get Questions Controller
+export const getQuestionsController = async (req, res, next) => {
   try {
+    const { search, mine } = req.query;
     const userId = req.user.id;
 
-    const questions = await getMyQuestionsService(userId);
+    const result = await getQuestionsService({
+      search,
+      mine: mine === "true",
+      userId,
+    });
 
-    res.status(200).json({
+    res.status(StatusCodes.OK).json({
       success: true,
-      count: questions.length,
-      questions,
+      message: "Questions fetched successfully.",
+      data: result.data,
+      meta: result.meta,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// T-10: get single Question Controller
+export const getSingleQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+
+    const result = await getSingleQuestionService(questionHash);
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Question fetched successfully",
+      question: result.question,
+      answers: result.answers,
+      answersMeta: result.answersMeta,
     });
   } catch (error) {
     next(error);
