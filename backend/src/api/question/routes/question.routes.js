@@ -11,17 +11,17 @@ import {
 const router = express.Router();
 
 router.post(
-  '/',
+  "/",
   authenticateUser,
   createQuestionValidation,
-  createQuestionController
+  createQuestionController,
 );
 
-export default router;
-
 // question route: // 2. Get my questions
+router.get("/mine", authenticateUser, getMyQuestionsController);
+
 router.get(
-  '/mine',
+  "/",
   authenticateUser,
   getMyQuestionsController
 );
