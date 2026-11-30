@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 /**
  * Dashboard: default home after login; question list, quick actions, URL-driven search.
  * Data: `question.service.js` (`getQuestions`, `searchQuestionsSemantic`).
@@ -19,7 +17,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import {
   getQuestions,
   searchQuestionsSemantic,
-} from "../../services/questions/question.service.js";
+} from "../../services/question/question.service.js";
 import styles from "./Dashboard.module.css";
 
 function getInitials(nameOrEmail = "") {
@@ -500,5 +498,3 @@ export default function Dashboard() {
     </main>
   );
 }
-
->>>>>>> parent of 5afb3c6 (Merge pull request #16 from Erkunet/feature/T-12-create-answer-and-T-14-FE-Dashbord-birhan)
