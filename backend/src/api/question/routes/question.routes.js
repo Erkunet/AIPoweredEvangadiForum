@@ -14,6 +14,7 @@ import {
 } from "../validation/question.validation.js";
 const router = express.Router();
 
+// T-09: Create Question & Auto-Embed
 router.post(
   "/",
   authenticateUser,
@@ -21,10 +22,24 @@ router.post(
   createQuestionController,
 );
 
-// question route: // 2. Get my questions
-router.get("/mine", authenticateUser, getMyQuestionsController);
 
-router.get("/", authenticateUser, getMyQuestionsController);
+// T-10: Get Questions
+router.get(
+  "/",
+  authenticateUser,
+  getQuestionsValidation,
+  getQuestionsController
+);
+
+//T-10 get single question
+router.get(
+  "/:questionHash",
+  authenticateUser,
+  getSingleQuestionValidation,
+  getSingleQuestionController,
+);
+
+
 //ai draft T-17
 router.post(
   "/draft-coach",
