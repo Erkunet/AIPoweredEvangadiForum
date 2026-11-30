@@ -17,7 +17,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import {
   getQuestions,
   searchQuestionsSemantic,
-} from "../../services/question/question.service.js";
+} from "../../services/questions/question.service.js";
 import styles from "./Dashboard.module.css";
 
 function getInitials(nameOrEmail = "") {
