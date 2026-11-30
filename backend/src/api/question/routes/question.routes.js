@@ -3,10 +3,15 @@ import {
   authenticateUser,
 } from '../../../middleware/authentication.js';
 
-import { createQuestionController, generateQuestionDraftCoachController, getMyQuestionsController } from "../controller/question.controller.js"
+import { createQuestionController, generateQuestionDraftCoachController,
+ getMyQuestionsController,
+searchQuestionsSemanticController,
+ } from "../controller/question.controller.js"
 import {
+
   generateQuestionDraftCoachValidation,
   createQuestionValidation,
+  searchQuestionsSemanticValidation,
 } from "../validation/question.validation.js";
 const router = express.Router();
 
@@ -17,6 +22,13 @@ router.post(
   createQuestionController,
 );
 
+// T-11: Semantic search questions
+router.get(
+  "/search",
+  authenticateUser,
+  searchQuestionsSemanticValidation,
+  searchQuestionsSemanticController,
+);
 // question route: // 2. Get my questions
 router.get("/mine", authenticateUser, getMyQuestionsController);
 
@@ -32,3 +44,6 @@ router.post(
   generateQuestionDraftCoachValidation,
   generateQuestionDraftCoachController,
 );
+
+
+export default router;

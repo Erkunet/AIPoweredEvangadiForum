@@ -1,5 +1,11 @@
 import { StatusCodes } from "http-status-codes";
 import { generateQuestionDraftCoachService } from "../service/geminiText.service.js";
+import {
+  createQuestionService,
+  getMyQuestionsService,
+  searchQuestionsSemanticService,
+} from "../service/question.service.js";
+
 
 export const createQuestionController = async (req, res, next) => {
   try {
@@ -83,6 +89,30 @@ export const getMyQuestionsController = async (req, res, next) => {
     next(error);
   }
 };
+// ====================================================
+// T-11: SEMANTIC SEARCH QUESTIONS CONTROLLER
+// ====================================================
+export const searchQuestionsSemanticController = async (req, res, next) => {
+  try {
+    const { query, k, threshold } = req.query;
+
+    const result = await searchQuestionsSemanticService({
+      query,
+      k: k !== undefined ? Number(k) : undefined,
+      threshold: threshold !== undefined ? Number(threshold) : undefined,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Semantic search completed successfully",
+      data: result.data,
+      meta: result.meta,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 // T-17 question draft controller 
 
