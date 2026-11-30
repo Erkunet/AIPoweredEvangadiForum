@@ -1,5 +1,13 @@
 import { StatusCodes } from "http-status-codes";
-import { generateQuestionDraftCoachService } from "../service/geminiText.service.js";
+import {
+  generateQuestionDraftCoachService,
+  assessAnswerAgainstQuestionService,
+} from "../service/geminiText.service.js";
+import { createQuestionWithVectorService } from "../service/question.service.js";
+import { getQuestionsService } from "../service/question.service.js";
+import { searchQuestionsSemanticService } from "../service/question.service.js";
+import { getSimilarQuestionsService } from "../service/question.service.js";
+import { getSingleQuestionService } from "../service/question.service.js";
 
 export const createQuestionController = async (req, res, next) => {
   try {
@@ -84,7 +92,7 @@ export const getMyQuestionsController = async (req, res, next) => {
   }
 };
 
-// T-17 question draft controller 
+// T-17 question draft controller
 
 export const generateQuestionDraftCoachController = async (req, res, next) => {
   try {
@@ -104,6 +112,27 @@ export const generateQuestionDraftCoachController = async (req, res, next) => {
       data: {
         tips: [result.feedback, ...result.suggestions],
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+//T-18
+export const assessAnswerAgainstQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { answerText } = req.body;
+
+    const result = await assessAnswerAgainstQuestionService({
+      questionHash,
+      answerText,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Answer fit assessed",
+      data: result,
     });
   } catch (error) {
     next(error);
