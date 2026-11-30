@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { questionService } from "../../services/questions/question.service.js";
@@ -303,3 +304,6 @@ export default function QuestionDetail() {
     </div>
   );
 }
+=======
+
+>>>>>>> origin/main

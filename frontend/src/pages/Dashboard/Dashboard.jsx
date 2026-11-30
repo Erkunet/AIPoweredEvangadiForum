@@ -17,7 +17,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import {
   getQuestions,
   searchQuestionsSemantic,
+<<<<<<< HEAD
 } from "../../services/question/question.service.js";
+=======
+} from "../../services/questions/question.service.js";
+>>>>>>> origin/main
 import styles from "./Dashboard.module.css";
 
 function getInitials(nameOrEmail = "") {
@@ -498,3 +502,7 @@ export default function Dashboard() {
     </main>
   );
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
