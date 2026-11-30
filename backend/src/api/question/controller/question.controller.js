@@ -2,7 +2,7 @@
 import { StatusCodes } from 'http-status-codes';
 
 import {
-  createQuestionService,
+  createQuestionService, getMyQuestionsService
 } from '../service/createQuestion.service.js';
 
 export const createQuestionController = async (
@@ -77,10 +77,6 @@ export async function getQuestionByHash(questionHash) {
   };
 }
 
-
-import {
-  getMyQuestionsService,
-} from '../service/getMyQuestions.service.js';
 
 export const getMyQuestionsController = async (
   req,
