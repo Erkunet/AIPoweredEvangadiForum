@@ -99,8 +99,6 @@ Give practical suggestions that help the user improve their draft.
   }
 };
 
-
-
 export const assessAnswerAgainstQuestionService = async ({
   questionHash,
   answerText,

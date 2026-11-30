@@ -1,19 +1,13 @@
-import express from "express";
-
-import { authenticateUser } from "../../../middleware/authentication.js";
-
-import { createQuestionController, 
-       getMyQuestionsController ,
-       getAllQuestionsController
-       getQuestionDetailsController,
-       getDashboardStatsController,
-       updateQuestionController,
-       getQuestionHistoryController
-       } from "../controller/question.controller.js";
+import express from 'express';
 import {
+  authenticateUser,
+} from '../../../middleware/authentication.js';
+
+import { createQuestionController, generateQuestionDraftCoachController, getMyQuestionsController } from "../controller/question.controller.js"
+import {
+  generateQuestionDraftCoachValidation,
   createQuestionValidation,
-  updateQuestionValidation,
-} from "../validations/question.validation.js";
+} from "../validation/question.validation.js";
 const router = express.Router();
 
 router.post(
@@ -29,8 +23,12 @@ router.get("/mine", authenticateUser, getMyQuestionsController);
 router.get(
   "/",
   authenticateUser,
-  getQuestionsValidation,
-  getQuestionsController,
+  getMyQuestionsController
 );
-
-export default router;
+//ai draft T-17
+router.post(
+  "/draft-coach",
+  authenticateUser,
+  generateQuestionDraftCoachValidation,
+  generateQuestionDraftCoachController,
+);

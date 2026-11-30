@@ -1,15 +1,7 @@
+import { StatusCodes } from "http-status-codes";
+import { generateQuestionDraftCoachService } from "../service/geminiText.service.js";
 
-import { StatusCodes } from 'http-status-codes';
-
-import {
-  createQuestionService,
-} from '../service/createQuestion.service.js';
-
-export const createQuestionController = async (
-  req,
-  res,
-  next
-) => {
+export const createQuestionController = async (req, res, next) => {
   try {
     const { title, content } = req.body;
 
@@ -21,14 +13,13 @@ export const createQuestionController = async (
 
     res.status(StatusCodes.CREATED).json({
       success: true,
-      message: 'Question posted successfully.',
+      message: "Question posted successfully.",
       question,
     });
   } catch (error) {
     next(error);
   }
 };
-
 
 export async function getQuestionByHash(questionHash) {
   const [questionRows] = await pool.query(
@@ -77,16 +68,7 @@ export async function getQuestionByHash(questionHash) {
   };
 }
 
-
-import {
-  getMyQuestionsService,
-} from '../service/getMyQuestions.service.js';
-
-export const getMyQuestionsController = async (
-  req,
-  res,
-  next
-) => {
+export const getMyQuestionsController = async (req, res, next) => {
   try {
     const userId = req.user.id;
 
@@ -96,6 +78,32 @@ export const getMyQuestionsController = async (
       success: true,
       count: questions.length,
       questions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// T-17 question draft controller 
+
+export const generateQuestionDraftCoachController = async (req, res, next) => {
+  try {
+    // 1. Extract title and content from the request
+    const { title, content } = req.body;
+
+    // 2. Call the Gemini service
+    const result = await generateQuestionDraftCoachService({
+      title,
+      content,
+    });
+
+    // 3. Return the response
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Draft suggestions generated",
+      data: {
+        tips: [result.feedback, ...result.suggestions],
+      },
     });
   } catch (error) {
     next(error);
