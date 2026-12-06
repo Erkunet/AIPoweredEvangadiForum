@@ -324,7 +324,20 @@ export const getDocumentMetaService = async ({ documentId, userId }) => {
 
 
 //T-24 Check document ownership and return its metadata
+export const assertOwnedDocument = async ({ documentId, userId }) => {
+  const documents = await safeExecute(
+    `SELECT *
+     FROM documents
+     WHERE document_id = ? AND user_id = ?`,
+    [documentId, userId],
+  );
 
+  if (documents.length === 0) {
+    throw new NotFoundError("Document not found.");
+  }
+
+  return documents[0];
+};
 
 
 
