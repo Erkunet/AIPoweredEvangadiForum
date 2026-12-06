@@ -1,15 +1,19 @@
-import express from 'express';
+
+import express from "express";
+
 import { authenticateUser } from '../../middleware/authentication.js';
 import { handlePdfUpload } from './rag.upload.js';
-import { documentIdParamValidation,searchDocumentValidation,queryDocumentValidation } from './rag.validation.js';
+import { validateDocumentIdParam,documentIdParamValidation,searchDocumentValidation,queryDocumentValidation } from './rag.validation.js';
 import { createDocumentController,listDocumentsController,getDocumentMetaController,getDocumentFileController,deleteDocumentController,searchInDocumentController,queryDocumentController } from './rag.controller.js';
 const router=express.Router();
 router.use(authenticateUser);
-router.get('/documents',listDocumentsController);
-router.post('/documents',handlePdfUpload,createDocumentController);
-router.get('/documents/:documentId/search',searchDocumentValidation,searchInDocumentController);
-router.post('/documents/:documentId/query',queryDocumentValidation,queryDocumentController);
-router.get('/documents/:documentId/file',documentIdParamValidation,getDocumentFileController);
-router.get('/documents/:documentId',documentIdParamValidation,getDocumentMetaController);
-router.delete('/documents/:documentId',documentIdParamValidation,deleteDocumentController);
+
+
+// GET /api/rag/documents/:documentId
+router.get(
+  "/documents/:documentId",
+  validateDocumentIdParam,
+  getDocumentMetadataController,
+);
+
 export default router;
