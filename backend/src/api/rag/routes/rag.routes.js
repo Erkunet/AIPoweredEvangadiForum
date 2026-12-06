@@ -1,19 +1,56 @@
-
 import express from "express";
+import { authenticateUser } from "../../../middleware/authentication.js";
 
-import { authenticateUser } from '../../middleware/authentication.js';
-import { handlePdfUpload } from './rag.upload.js';
-import { validateDocumentIdParam,documentIdParamValidation,searchDocumentValidation,queryDocumentValidation } from './rag.validation.js';
-import { createDocumentController,listDocumentsController,getDocumentMetaController,getDocumentFileController,deleteDocumentController,searchInDocumentController,queryDocumentController } from './rag.controller.js';
-const router=express.Router();
-router.use(authenticateUser);
+import { createDocumentMulterErrorHandler } from "../config/rag.upload.config.js";
+
+import {
+  createDocumentController,
+  searchInDocumentController,
+  queryDocumentController,
+  getDocumentMetaController,
+  getDocumentFileController,
+  listDocumentsController,
+  deleteDocumentController,
+} from "../controller/rag.controller.js";
+
+import {
+  searchInDocumentValidation,
+  queryDocumentValidation,
+  documentIdParamValidation,
+} from "../validation/rag.validation.js";
+
+const router = express.Router();
+
+// T-22: Upload and process a PDF document
+router.post(
+  "/documents",
+  authenticateUser,
+  createDocumentMulterErrorHandler,
+  createDocumentController,
+);
+
+// List all documents belonging to the logged-in user
 
 
-// GET /api/rag/documents/:documentId
+
+// Get document metadata
 router.get(
   "/documents/:documentId",
-  validateDocumentIdParam,
-  getDocumentMetadataController,
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentMetaController,
 );
+
+// Stream the PDF file
+
+
+// T-23: Search inside a PDF document
+
+
+// AI query grounded in the PDF document
+
+
+// T-24: Delete a RAG document
+
 
 export default router;
