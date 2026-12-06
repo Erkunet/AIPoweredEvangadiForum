@@ -2,9 +2,22 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { PDFParse } from 'pdf-parse';
-import { db, safeExecute } from '../../../db/config.js';
-import { BadRequestError, NotFoundError } from '../../utils/errors/index.js';
-import { embedText, cosineSimilarity, generateText } from '../../utils/ai.js';
+import { db, safeExecute } from '../../../../db/config.js';
+import { BadRequestError, NotFoundError } from '../../../utils/errors/index.js';
+import {
+  generateEmbedding as embedText,
+  cosineSimilarity,
+  generateStructuredJson,
+} from "../../../utils/gemini.js";
+
+const generateText = async (prompt) => {
+  const res = await generateStructuredJson({
+    systemInstruction:
+      'Return a JSON object with a single key "answer" containing your response.',
+    prompt,
+  });
+  return res?.answer || "";
+};
 
 const root = path.resolve(process.env.RAG_UPLOAD_DIR || 'uploads/rag');
 const maxChunks = Number(process.env.RAG_MAX_CHUNKS_PER_DOC || 1000);
@@ -88,9 +101,29 @@ export async function createDocumentFromUploadService(file,userId) {
   }
 }
 
-export async function listDocumentsForUserService(userId) {
-  return safeExecute('SELECT document_id,title,mime_type,byte_size,status,error_message,created_at,updated_at FROM documents WHERE user_id=? ORDER BY created_at DESC',[userId]);
-}
+// T-24: List all RAG documents uploaded by the authenticated user
+export const listDocumentsForUserService = async ({ userId }) => {
+  const documents = await safeExecute(
+    `SELECT
+       document_id,
+       title,
+       mime_type,
+       byte_size,
+       status,
+       error_message,
+       created_at,
+       updated_at
+     FROM documents
+     WHERE user_id = ?
+     ORDER BY created_at DESC`,
+    [userId],
+  );
+
+  return documents;
+};
+// export async function listDocumentsForUserService(userId) {
+//   return safeExecute('SELECT document_id,title,mime_type,byte_size,status,error_message,created_at,updated_at FROM documents WHERE user_id=? ORDER BY created_at DESC',[userId]);
+// }
 export async function getDocumentMetaService(documentId,userId) { return assertOwnedDocument(documentId,userId); }
 export async function getDocumentFileService(documentId,userId) {
   const doc=await assertOwnedDocument(documentId,userId);
