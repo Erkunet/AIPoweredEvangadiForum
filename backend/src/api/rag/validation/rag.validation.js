@@ -1,5 +1,7 @@
-import { query, param, body } from "express-validator";
-import { validationErrorHandler } from "../../../middleware/validation-handler.js";
+import { param,query,body } from 'express-validator';
+import { validationErrorHandler } from '../../../middleware/validation-handler.js';
+
+export const documentIdParamValidation=[param('documentId').isInt({min:1}).withMessage('documentId must be a positive integer.'),validationErrorHandler];
 
 export const searchInDocumentValidation = [
   // Validate documentId from the URL
@@ -46,10 +48,3 @@ export const queryDocumentValidation = [
 ];
 
 
-// T-24: Validate document ID parameter
-export const documentIdParamValidation = [
-  param("documentId")
-    .isInt({ min: 1 })
-    .withMessage("Document ID must be a positive integer."),
-  validationErrorHandler,
-];

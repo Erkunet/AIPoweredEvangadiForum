@@ -78,6 +78,21 @@ export const getDocumentFileController = async (req, res) => {
 };
 
 // T-24: List all documents uploaded by the authenticated user
+export const listDocumentsController = async (req, res, next) => {
+  try {
+    const result = await listDocumentsForUserService({
+      userId: req.user.id,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Documents fetched successfully.",
+      data: result,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
 
 
 // T-24: Delete one RAG document and its associated chunks and vectors

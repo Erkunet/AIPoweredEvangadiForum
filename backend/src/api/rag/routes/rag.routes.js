@@ -1,8 +1,6 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
-
 import { createDocumentMulterErrorHandler } from "../config/rag.upload.config.js";
-
 import {
   createDocumentController,
   searchInDocumentController,
@@ -12,7 +10,6 @@ import {
   listDocumentsController,
   deleteDocumentController,
 } from "../controller/rag.controller.js";
-
 import {
   searchInDocumentValidation,
   queryDocumentValidation,
@@ -29,9 +26,8 @@ router.post(
   createDocumentController,
 );
 
-// List all documents belonging to the logged-in user
-
-
+// T-24: List all documents belonging to the logged-in user
+router.get("/documents", authenticateUser, listDocumentsController);
 
 // Get document metadata
 router.get(
@@ -59,8 +55,10 @@ router.get(
 
 // AI query grounded in the PDF document
 
-
-// T-24: Delete a RAG document
-
+// Delete a RAG document
 
 export default router;
+
+
+
+
