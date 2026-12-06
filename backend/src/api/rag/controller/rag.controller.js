@@ -25,7 +25,20 @@ export const createDocumentController = async (req, res) => {
 
 // T-23: Search inside uploaded PDF
 
+export const searchInDocumentController = async (req, res) => {
+  const result = await searchInDocumentService({
+    documentId: Number(req.params.documentId),
+    userId: req.user.id,
+    searchQuery: req.query.query,
+    k: Number(req.query.k) || 5,
+  });
 
+  res.status(200).json({
+    success: true,
+    message: "Ranked chunk excerpts",
+    data: result,
+  });
+};
 
 // T-23
 // AI query grounded in an uploaded PDF document
@@ -47,7 +60,6 @@ export const getDocumentMetaController = async (req, res) => {
 };
 
 // T-24: Stream an uploaded PDF document
-
 
 
 // T-24: List all documents uploaded by the authenticated user

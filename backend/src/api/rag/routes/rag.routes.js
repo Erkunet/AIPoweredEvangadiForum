@@ -45,7 +45,12 @@ router.get(
 
 
 // T-23: Search inside a PDF document
-
+router.get(
+  "/documents/:documentId/search",
+  authenticateUser,
+  searchInDocumentValidation,
+  searchInDocumentController,
+);
 
 // AI query grounded in the PDF document
 

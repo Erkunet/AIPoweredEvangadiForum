@@ -185,7 +185,104 @@ const calculateCosineSimilarity = (vectorA, vectorB) => {
 
 
 // T-23: Search inside one uploaded PDF document
+export const searchInDocumentService = async ({
+  documentId,
+  userId,
+  searchQuery,
+  k = 5,
+}) => {
+  // 1. Check whether the document belongs to this user
+  const documents = await safeExecute(
+    `SELECT document_id, status
+     FROM documents
+     WHERE document_id = ? AND user_id = ?`,
+    [documentId, userId],
+  );
 
+  if (documents.length === 0) {
+    throw new NotFoundError("Document not found.");
+  }
+
+  // 2. Check whether document processing is complete
+  if (documents[0].status !== "ready") {
+    throw new BadRequestError("Document is not ready for searching.");
+  }
+
+  // 3. Generate embedding for the search query
+  const embeddingResponse = await gemini.models.embedContent({
+    model: EMBEDDING_MODEL,
+    contents: searchQuery,
+    config: {
+      taskType: "RETRIEVAL_QUERY",
+    },
+  });
+
+  const queryEmbedding = embeddingResponse.embeddings?.[0]?.values;
+
+  if (!queryEmbedding) {
+    throw new Error("Failed to generate search query embedding.");
+  }
+
+  // 4. Get all chunk embeddings for this document
+  const chunkVectors = await safeExecute(
+    `SELECT
+       dc.chunk_id,
+       dc.chunk_index,
+       dc.content,
+       dcv.embedding
+     FROM document_chunks dc
+     INNER JOIN document_chunk_vectors dcv
+       ON dc.chunk_id = dcv.chunk_id
+     WHERE dc.document_id = ?
+       AND dcv.status = 'ready'`,
+    [documentId],
+  );
+
+  console.log("Number of document chunks:", chunkVectors.length);
+
+  // 5. Calculate similarity scores
+  const threshold = Number(process.env.RAG_SEARCH_THRESHOLD || 0.75);
+
+  console.log("Current threshold:", threshold);
+
+  const rankedResults = chunkVectors.map((chunk) => {
+    const storedEmbedding =
+      typeof chunk.embedding === "string"
+        ? JSON.parse(chunk.embedding)
+        : chunk.embedding;
+
+    const score = calculateCosineSimilarity(queryEmbedding, storedEmbedding);
+
+    return {
+      chunkId: chunk.chunk_id,
+      chunkIndex: chunk.chunk_index,
+      score: Number(score.toFixed(4)),
+      content: chunk.content,
+    };
+  });
+
+  console.log(
+    "Similarity scores:",
+    rankedResults.map((chunk) => chunk.score),
+  );
+
+  // 6. Filter, sort, and return the top results
+  const results = rankedResults
+    .filter((chunk) => chunk.score >= threshold)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, k)
+    .map((chunk) => ({
+      chunkId: chunk.chunkId,
+      chunkIndex: chunk.chunkIndex,
+      score: chunk.score,
+      excerpt: chunk.content.slice(0, 300),
+    }));
+
+  return {
+    query: searchQuery,
+    results,
+  };
+};
 
 
 
