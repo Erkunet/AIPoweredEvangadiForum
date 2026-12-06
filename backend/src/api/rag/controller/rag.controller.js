@@ -60,7 +60,22 @@ export const getDocumentMetaController = async (req, res) => {
 };
 
 // T-24: Stream an uploaded PDF document
+export const getDocumentFileController = async (req, res) => {
+  // 1. Verify document ownership and get metadata
+  const document = await assertOwnedDocument({
+    documentId: Number(req.params.documentId),
+    userId: req.user.id,
+  });
 
+  // 2. Resolve the stored relative path to an absolute path
+  const filePath = path.resolve(process.cwd(), document.storage_path);
+
+  // 3. Set the PDF content type
+  res.type("application/pdf");
+
+  // 4. Stream the PDF file to the client
+  res.sendFile(filePath);
+};
 
 // T-24: List all documents uploaded by the authenticated user
 

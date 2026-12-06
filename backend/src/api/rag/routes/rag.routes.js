@@ -42,7 +42,12 @@ router.get(
 );
 
 // Stream the PDF file
-
+router.get(
+  "/documents/:documentId/file",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentFileController,
+);
 
 // T-23: Search inside a PDF document
 router.get(
