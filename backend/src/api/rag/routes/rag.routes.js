@@ -1,36 +1,64 @@
-
 import express from "express";
-
-import { authenticateUser } from '../../../middleware/authentication.js';
-import { createDocumentMulterErrorHandler as handlePdfUpload } from "../config/rag.upload.config.js";
-import { validateDocumentIdParam } from "../validations/rag.validation.js";
-import {
-  documentIdParamValidation,
-  searchDocumentValidation,
-  queryDocumentValidation,
-} from "../validation/rag.validation.js";
-
+import { authenticateUser } from "../../../middleware/authentication.js";
+import { createDocumentMulterErrorHandler } from "../config/rag.upload.config.js";
 import {
   createDocumentController,
-  listDocumentsController,
-  getDocumentMetaController,
-  getDocumentMetadataController,
-  getDocumentFileController,
-  deleteDocumentController,
   searchInDocumentController,
   queryDocumentController,
+  getDocumentMetaController,
+  getDocumentFileController,
+  listDocumentsController,
+  deleteDocumentController,
 } from "../controller/rag.controller.js";
-const router=express.Router();
-router.use(authenticateUser);
+import {
+  searchInDocumentValidation,
+  queryDocumentValidation,
+  documentIdParamValidation,
+} from "../validation/rag.validation.js";
 
-// List all documents belonging to the logged-in user
-router.get("/documents", listDocumentsController);
+const router = express.Router();
 
-// GET /api/rag/documents/:documentId
-router.get(
-  "/documents/:documentId",
-  validateDocumentIdParam,
-  getDocumentMetadataController,
+// T-22: Upload and process a PDF document
+router.post(
+  "/documents",
+  authenticateUser,
+  createDocumentMulterErrorHandler,
+  createDocumentController,
 );
 
+// T-24: List all documents belonging to the logged-in user
+router.get("/documents", authenticateUser, listDocumentsController);
+
+// Get document metadata
+router.get(
+  "/documents/:documentId",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentMetaController,
+);
+
+// Stream the PDF file
+router.get(
+  "/documents/:documentId/file",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentFileController,
+);
+
+// T-23: Search inside a PDF document
+router.get(
+  "/documents/:documentId/search",
+  authenticateUser,
+  searchInDocumentValidation,
+  searchInDocumentController,
+);
+
+// AI query grounded in the PDF document
+
+// Delete a RAG document
+
 export default router;
+
+
+
+
