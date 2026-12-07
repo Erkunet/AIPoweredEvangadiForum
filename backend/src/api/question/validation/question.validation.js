@@ -1,5 +1,4 @@
 import { body, query, param } from "express-validator";
-
 import { validationErrorHandler } from "../../../middleware/validation-handler.js";
 
 export const createQuestionValidation = [
@@ -41,32 +40,6 @@ export const getQuestionsValidation = [
     .optional()
     .isIn(["true", "false"])
     .withMessage("Mine must be either true or false."),
-
-  validationErrorHandler,
-];
-// T-11: Semantic search questions validation
-export const searchQuestionsSemanticValidation = [
-  query("query")
-    .exists({ checkFalsy: true })
-    .withMessage("Search query is required.")
-    .bail()
-    .isString()
-    .withMessage("Search query must be a string.")
-    .trim()
-    .isLength({ min: 5 })
-    .withMessage("Search query must be at least 5 characters long."),
-
-  query("k")
-    .optional()
-    .isInt({ min: 1, max: 20 })
-    .withMessage("k must be an integer between 1 and 20.")
-    .toInt(),
-
-  query("threshold")
-    .optional()
-    .isFloat({ min: 0, max: 1 })
-    .withMessage("threshold must be a number between 0 and 1.")
-    .toFloat(),
 
   validationErrorHandler,
 ];
@@ -137,6 +110,7 @@ export const getSimilarQuestionsValidation = [
 
   validationErrorHandler,
 ];
+
 
 // T-10: get single Question Validation
 export const getSingleQuestionValidation = [

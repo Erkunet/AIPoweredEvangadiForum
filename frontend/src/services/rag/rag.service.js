@@ -1,241 +1,65 @@
-// const API_BASE = import.meta.env.VITE_API_URL || "";
 
-// const getAuthHeaders = () => {
-//   const token =
-//     localStorage.getItem("token") ||
-//     localStorage.getItem("authToken") ||
-//     localStorage.getItem("accessToken") ||
-//     "";
 
-//   return token ? { Authorization: `Bearer ${token}` } : {};
-// };
 
-// const parseJsonOrThrow = async (response) => {
-//   const data = await response.json().catch(() => null);
-//   if (!response.ok) {
-//     const message =
-//       data?.message || data?.error || `Request failed (${response.status})`;
-//     throw new Error(message);
-//   }
-//   return data;
-// };
 
-// export async function listDocuments() {
-//   const response = await fetch(`${API_BASE}/api/rag/documents`, {
-//     method: "GET",
-//     headers: {
-//       ...getAuthHeaders(),
-//     },
-//   });
-//   return parseJsonOrThrow(response);
-// }
 
-// export async function uploadPdf(file) {
-//   const formData = new FormData();
-//   formData.append("file", file);
 
-//   const response = await fetch(`${API_BASE}/api/rag/documents`, {
-//     method: "POST",
-//     headers: {
-//       ...getAuthHeaders(),
-//     },
-//     body: formData,
-//   });
-//   return parseJsonOrThrow(response);
-// }
+import { apiClient } from "../core/api.client.js";
 
-// export async function deleteDocument(documentId) {
-//   const response = await fetch(
-//     `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}`,
-//     {
-//       method: "DELETE",
-//       headers: {
-//         ...getAuthHeaders(),
-//       },
-//     },
-//   );
-//   return parseJsonOrThrow(response);
-// }
 
-// export async function searchInDocument(documentId, query) {
-//   const params = new URLSearchParams({ q: query });
-//   const response = await fetch(
-//     `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/search?${params.toString()}`,
-//     {
-//       method: "GET",
-//       headers: {
-//         ...getAuthHeaders(),
-//       },
-//     },
-//   );
-//   return parseJsonOrThrow(response);
-// }
+export const listDocuments = () => apiClient.get("/api/rag/documents");
 
-// export async function queryDocument(documentId, query) {
-//   const response = await fetch(
-//     `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/query`,
-//     {
-//       method: "POST",
-//       headers: {
-//         "Content-Type": "application/json",
-//         ...getAuthHeaders(),
-//       },
-//       body: JSON.stringify({ query, question: query }),
-//     },
-//   );
-//   return parseJsonOrThrow(response);
-// }
 
-// export async function fetchPdfObjectUrl(documentId) {
-//   const response = await fetch(
-//     `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/file`,
-//     {
-//       method: "GET",
-//       headers: {
-//         ...getAuthHeaders(),
-//       },
-//     },
-//   );
-
-//   if (!response.ok) {
-//     const errData = await response.json().catch(() => null);
-//     throw new Error(
-//       errData?.message ||
-//         errData?.error ||
-//         `Failed to load file (${response.status})`,
-//     );
-//   }
-
-//   const blob = await response.blob();
-//   return URL.createObjectURL(blob);
-// }
-
-const API_BASE = import.meta.env.VITE_API_URL || "";
-
-const getAuthHeaders = () => {
-  const token =
-    localStorage.getItem("token") ||
-    localStorage.getItem("authToken") ||
-    localStorage.getItem("accessToken") ||
-    "";
-
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
-const parseJsonOrThrow = async (response) => {
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message =
-      data?.message ||
-      data?.msg ||
-      data?.error ||
-      `Request failed (${response.status})`;
-    throw new Error(message);
+export const uploadPdf = async (file) => {
+  if (!file) {
+    throw new Error("Please choose a PDF file first.");
   }
-  return data;
-};
 
-export async function listDocuments() {
-  const response = await fetch(`${API_BASE}/api/rag/documents`, {
-    method: "GET",
-    headers: {
-      ...getAuthHeaders(),
-    },
-  });
-  return parseJsonOrThrow(response);
-}
+  const isPdf =
+    file.type === "application/pdf" || file.name?.toLowerCase().endsWith(".pdf");
 
-export async function uploadPdf(file) {
+  if (!isPdf) {
+    throw new Error("Only PDF files can be uploaded.");
+  }
+
   const formData = new FormData();
-  formData.append("file", file);
 
-  const response = await fetch(`${API_BASE}/api/rag/documents`, {
-    method: "POST",
-    headers: {
-      ...getAuthHeaders(),
-    },
-    body: formData,
+  formData.append("file", file, file.name);
+
+
+
+  return apiClient.post("/api/rag/documents", formData, {
+    timeout: 5 * 60 * 1000,
   });
-  return parseJsonOrThrow(response);
-}
+};
 
-export async function deleteDocument(documentId) {
-  const response = await fetch(
-    `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}`,
-    {
-      method: "DELETE",
-      headers: {
-        ...getAuthHeaders(),
-      },
-    },
-  );
-  return parseJsonOrThrow(response);
-}
 
-export async function searchInDocument(documentId, query) {
-  const cleanQuery = typeof query === "string" ? query.trim() : "";
-  if (!cleanQuery) {
-    throw new Error("Please enter a search term.");
-  }
+export const getDocumentMeta = (documentId) =>
+  apiClient.get(`/api/rag/documents/${documentId}`);
 
-  const params = new URLSearchParams({
-    query: cleanQuery,
-    q: cleanQuery,
+
+export const deleteDocument = (documentId) =>
+  apiClient.delete(`/api/rag/documents/${documentId}`);
+
+
+export const searchInDocument = (documentId, query, k = 10) =>
+  apiClient.get(`/api/rag/documents/${documentId}/search`, {
+    params: { query, k },
   });
 
-  const response = await fetch(
-    `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/search?${params.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        ...getAuthHeaders(),
-      },
-    },
-  );
-  return parseJsonOrThrow(response);
-}
 
-export async function queryDocument(documentId, query) {
-  const cleanQuery = typeof query === "string" ? query.trim() : "";
-  if (!cleanQuery) {
-    throw new Error("Please enter a question.");
-  }
+export const queryDocument = (documentId, query) =>
+  apiClient.post(`/api/rag/documents/${documentId}/query`, { query });
 
-  const response = await fetch(
-    `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/query`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getAuthHeaders(),
-      },
-      body: JSON.stringify({ query: cleanQuery, question: cleanQuery }),
-    },
-  );
-  return parseJsonOrThrow(response);
-}
 
-export async function fetchPdfObjectUrl(documentId) {
-  const response = await fetch(
-    `${API_BASE}/api/rag/documents/${encodeURIComponent(documentId)}/file`,
-    {
-      method: "GET",
-      headers: {
-        ...getAuthHeaders(),
-      },
-    },
-  );
 
-  if (!response.ok) {
-    const errData = await response.json().catch(() => null);
-    throw new Error(
-      errData?.message ||
-        errData?.msg ||
-        errData?.error ||
-        `Failed to load file (${response.status})`,
-    );
-  }
 
-  const blob = await response.blob();
-  return URL.createObjectURL(blob);
-}
+
+
+
+export const fetchPdfObjectUrl = async (documentId) => {
+  const res = await apiClient.get(`/api/rag/documents/${documentId}/file`, {
+    responseType: "blob",
+  });
+  return URL.createObjectURL(res.data);
+};

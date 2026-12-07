@@ -1,101 +1,65 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FileUp, Search, Sparkles, Trash2, Upload } from "lucide-react";
-import {
-  deleteDocument,
-  fetchPdfObjectUrl,
-  listDocuments,
-  queryDocument,
-  searchInDocument,
-  uploadPdf,
-} from "../../services/rag/rag.service.js";
+
+
+
+
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { FileText, Upload, Trash2, Sparkles, Loader2, RefreshCw, Info } from "lucide-react";
+import { listDocuments, getDocumentMeta, uploadPdf, deleteDocument, searchInDocument, queryDocument, fetchPdfObjectUrl } from "../../services/rag/rag.service.js";
 import RagAnswerBody from "../../components/RagAnswerBody/RagAnswerBody";
 import styles from "./RagDocuments.module.css";
 
-const TABS = {
-  ALL: "all",
-  ASK: "ask",
-  SEARCH: "search",
-  PREVIEW: "preview",
-};
-
-const getDocId = (doc) => doc?.documentId ?? doc?.document_id ?? doc?.id;
-const getDocTitle = (doc) =>
-  doc?.title ?? doc?.fileName ?? doc?.file_name ?? doc?.name ?? "Untitled PDF";
-const getDocStatus = (doc) => (doc?.status ?? "ready").toLowerCase();
-
-const formatFileSize = (bytes) => {
-  if (!bytes && bytes !== 0) return "";
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
-
-const normalizeDocuments = (payload) => {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.documents)) return payload.documents;
-  if (Array.isArray(payload?.data)) return payload.data;
-  return [];
-};
-
-const normalizeSearchResults = (payload) => {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.results)) return payload.results;
-  if (Array.isArray(payload?.excerpts)) return payload.excerpts;
-  if (Array.isArray(payload?.chunks)) return payload.chunks;
-  if (Array.isArray(payload?.data)) return payload.data;
-  return [];
-};
-
 export default function RagDocuments() {
-  const fileInputRef = useRef(null);
 
   const [documents, setDocuments] = useState([]);
-  const [isLoadingDocs, setIsLoadingDocs] = useState(true);
-  const [listError, setListError] = useState("");
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState(null);
+
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
+  const [hasSearched, setHasSearched] = useState(false);
+  const fileInputRef = useRef(null);
 
-  const [activeDocId, setActiveDocId] = useState(null);
-  const [activeTab, setActiveTab] = useState(TABS.ALL);
 
-  const [pdfUrl, setPdfUrl] = useState("");
-  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-  const [previewError, setPreviewError] = useState("");
+  const [activeDoc, setActiveDoc] = useState(null);
+  const [metadataLoading, setMetadataLoading] = useState(false);
+  const [metadataError, setMetadataError] = useState(null);
+
+
+  const [pdfUrl, setPdfUrl] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
+  const [searchError, setSearchError] = useState(null);
 
-  const [question, setQuestion] = useState("");
+
+  const [aiQuery, setAiQuery] = useState("");
   const [aiAnswer, setAiAnswer] = useState(null);
   const [isAsking, setIsAsking] = useState(false);
-  const [askError, setAskError] = useState("");
+  const [askError, setAskError] = useState(null);
 
-  const activeDocument =
-    documents.find((doc) => String(getDocId(doc)) === String(activeDocId)) ||
-    null;
-  const activeStatus = activeDocument ? getDocStatus(activeDocument) : null;
 
-  const loadDocuments = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) {
-      setIsLoadingDocs(true);
-      setListError("");
-    }
+  const loadDocuments = useCallback(async () => {
     try {
-      const data = await listDocuments();
-      setDocuments(normalizeDocuments(data));
-      setListError("");
+      setListLoading(true);
+      setListError(null);
+      const res = await listDocuments();
+      const rows = res.data?.data ?? res.data ?? [];
+      setDocuments(Array.isArray(rows) ? rows : []);
     } catch (err) {
-      if (!silent) {
-        setListError(err?.message || "Could not load documents.");
-      }
+      setListError(
+        err?.response?.data?.msg ||
+          err?.response?.data?.message ||
+          "Could not load documents. Please sign in again and retry.",
+      );
     } finally {
-      if (!silent) {
-        setIsLoadingDocs(false);
-      }
+      setListLoading(false);
     }
   }, []);
 
@@ -103,534 +67,487 @@ export default function RagDocuments() {
     loadDocuments();
   }, [loadDocuments]);
 
-  useEffect(() => {
-    if (!activeDocument || activeStatus !== "processing") return;
-    const interval = setInterval(() => {
-      loadDocuments({ silent: true });
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [activeDocument, activeStatus, loadDocuments]);
 
   useEffect(() => {
-    let createdUrl = "";
-    let cancelled = false;
+    setPdfUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
 
-    setPdfUrl("");
-    setPreviewError("");
+    if (!activeDoc || activeDoc.status !== "ready") return;
 
-    if (!activeDocument || activeStatus !== "ready") {
-      setIsLoadingPreview(false);
-      return undefined;
-    }
-
-    const docId = getDocId(activeDocument);
-    setIsLoadingPreview(true);
-
-    fetchPdfObjectUrl(docId)
-      .then((urlOrBlob) => {
-        if (cancelled) {
-          if (typeof urlOrBlob === "string" && urlOrBlob.startsWith("blob:")) {
-            URL.revokeObjectURL(urlOrBlob);
-          }
-          return;
-        }
-        if (typeof urlOrBlob === "string") {
-          createdUrl = urlOrBlob;
-          setPdfUrl(urlOrBlob);
-        } else if (urlOrBlob instanceof Blob) {
-          createdUrl = URL.createObjectURL(urlOrBlob);
-          setPdfUrl(createdUrl);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setPreviewError(err?.message || "Could not load document preview.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingPreview(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      if (createdUrl && createdUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(createdUrl);
+    const loadPdf = async () => {
+      try {
+        setPreviewLoading(true);
+        const url = await fetchPdfObjectUrl(activeDoc.document_id);
+        setPdfUrl(url);
+      } catch {
+        setPdfUrl(null);
+      } finally {
+        setPreviewLoading(false);
       }
     };
-  }, [activeDocument, activeStatus]);
 
-  const handleSelectFile = (file) => {
-    if (!file) return;
-    setSelectedFile(file);
-  };
+    loadPdf();
 
-  const handleFileInputChange = (e) => {
-    const file = e.target.files?.[0];
-    handleSelectFile(file);
-    e.target.value = "";
-  };
+    return () => {
+      setPdfUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    };
+  }, [activeDoc?.document_id]);
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    handleSelectFile(file);
-  };
 
   const handleUpload = async () => {
-    if (!selectedFile || isUploading) return;
-    setIsUploading(true);
-    setListError("");
+    if (!selectedFile) return;
     try {
-      await uploadPdf(selectedFile);
+      setIsUploading(true);
+      setUploadError(null);
+      const res = await uploadPdf(selectedFile);
+      const newDoc = res.data?.data ?? res.data;
+      setDocuments((prev) => [newDoc, ...prev]);
       setSelectedFile(null);
-      await loadDocuments({ silent: true });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+
+      if (newDoc?.status === "failed") {
+        setUploadError(
+          newDoc.error_message || "The PDF was saved but could not be indexed.",
+        );
+      }
     } catch (err) {
-      setListError(err?.message || "Could not upload document.");
+      setUploadError(
+        err?.response?.data?.msg ||
+          err?.response?.data?.message ||
+          (err?.code === "ECONNABORTED"
+            ? "Upload timed out. Try a smaller PDF."
+            : "Upload failed."),
+      );
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDeleteDocument = async (e, doc) => {
-    e.stopPropagation();
-    const docId = getDocId(doc);
-    if (!docId || deletingId) return;
 
-    setDeletingId(docId);
-    setListError("");
+  const handleDelete = async (docId, e) => {
+    e.stopPropagation();
+    if (!window.confirm("Delete this PDF and its indexed content?")) return;
     try {
       await deleteDocument(docId);
-      setDocuments((prev) =>
-        prev.filter((item) => String(getDocId(item)) !== String(docId)),
-      );
-      if (String(activeDocId) === String(docId)) {
-        setActiveDocId(null);
-        setSearchResults([]);
-        setSearchError("");
-        setAiAnswer(null);
-        setAskError("");
+      setDocuments((prev) => prev.filter((d) => d.document_id !== docId));
+      if (activeDoc?.document_id === docId) {
+        setActiveDoc(null);
+        setPdfUrl(null);
       }
     } catch (err) {
-      setListError(err?.message || "Could not delete document.");
-    } finally {
-      setDeletingId(null);
+      setListError(
+        err?.response?.data?.msg ||
+        err?.response?.data?.message ||
+        "Could not delete this document."
+      );
     }
   };
 
-  const handleSelectDocument = (doc) => {
-    setActiveDocId(getDocId(doc));
+
+  const handleSelectDoc = async (doc) => {
+    setActiveDoc(doc);
+    setMetadataError(null);
+    setMetadataLoading(true);
+    try {
+      const response = await getDocumentMeta(doc.document_id);
+      const metadata = response.data?.data ?? response.data;
+      setActiveDoc((current) =>
+        current?.document_id === doc.document_id ? { ...doc, ...metadata } : current
+      );
+    } catch (err) {
+      setMetadataError(
+        err?.response?.data?.msg ||
+        err?.response?.data?.message ||
+        "Could not load document details."
+      );
+    } finally {
+      setMetadataLoading(false);
+    }
+    setSearchQuery("");
     setSearchResults([]);
-    setSearchError("");
+    setSearchError(null);
+    setAiQuery("");
     setAiAnswer(null);
-    setAskError("");
+    setAskError(null);
+    setHasSearched(false);
   };
+
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    if (!activeDocument || activeStatus !== "ready") return;
-    const trimmed = searchQuery.trim();
-    if (!trimmed) return;
-
-    setIsSearching(true);
-    setSearchError("");
+    if (!searchQuery.trim() || !activeDoc) return;
     try {
-      const data = await searchInDocument(getDocId(activeDocument), trimmed);
-      setSearchResults(normalizeSearchResults(data));
+      setIsSearching(true);
+      setSearchError(null);
+      setSearchResults([]);
+      setHasSearched(true);
+      const res = await searchInDocument(activeDoc.document_id, searchQuery);
+      setSearchResults(res.data?.data?.results ?? []);
     } catch (err) {
-      setSearchError(err?.message || "Search failed.");
+      setSearchError(err?.response?.data?.msg || "Search failed.");
     } finally {
       setIsSearching(false);
     }
   };
 
+
   const handleAsk = async (e) => {
     e.preventDefault();
-    if (!activeDocument || activeStatus !== "ready") return;
-    const trimmed = question.trim();
-    if (!trimmed) return;
-
-    setIsAsking(true);
-    setAskError("");
+    if (!aiQuery.trim() || !activeDoc) return;
     try {
-      const data = await queryDocument(getDocId(activeDocument), trimmed);
-      setAiAnswer(data);
+      setIsAsking(true);
+      setAskError(null);
+      setAiAnswer(null);
+      const res = await queryDocument(activeDoc.document_id, aiQuery);
+      setAiAnswer(res.data?.data ?? res.data);
     } catch (err) {
-      setAskError(err?.message || "Could not get an answer.");
+      setAskError(err?.response?.data?.msg || "Could not get an answer.");
     } finally {
       setIsAsking(false);
     }
   };
 
-  const showPreview = activeTab === TABS.ALL || activeTab === TABS.PREVIEW;
-  const showSearch = activeTab === TABS.ALL || activeTab === TABS.SEARCH;
-  const showAsk = activeTab === TABS.ALL || activeTab === TABS.ASK;
-
   return (
     <div className={styles.page}>
-      <section className={styles.headerCard}>
+      {}
+      <div className={styles.header}>
         <p className={styles.eyebrow}>KNOWLEDGE BASE</p>
-        <h1 className={styles.pageTitle}>Private PDF library</h1>
-        <p className={styles.pageSubtitle}>
+        <h1 className={styles.title}>Private PDF library</h1>
+        <p className={styles.sub}>
           Upload study or reference PDFs to your own workspace. Each file is
           indexed for semantic search and optional AI answers that cite passages
           from that document only. File size limits apply on the server; other
           users never see your uploads.
         </p>
-      </section>
+      </div>
 
-      {listError && (
-        <div className={styles.bannerError} role="alert">
-          {listError}
-        </div>
-      )}
+      {}
+      {listError && <div className={styles.errorBanner}>{listError}</div>}
 
-      <div className={styles.mainGrid}>
-        <aside className={styles.libraryCard}>
-          <div>
-            <h2 className={styles.sectionHeading}>Library</h2>
-            <p className={styles.sectionSubtext}>
-              Add PDFs here. Processing runs once per upload.
-            </p>
+      {}
+      <div className={styles.columns}>
+        {}
+        <div className={styles.library}>
+          <div className={styles.libraryHeading}>
+            <h2 className={styles.library__title}>Library</h2>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={loadDocuments}
+              disabled={listLoading}
+              title="Refresh document library"
+              aria-label="Refresh document library"
+            >
+              <RefreshCw size={15} className={listLoading ? styles.spin : ""} />
+            </button>
           </div>
+          <p className={styles.library__sub}>
+            Add PDFs here. Processing runs once per upload.
+          </p>
 
-          <div
-            className={`${styles.dropzone} ${isDragging ? styles.dropzoneActive : ""}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-          >
-            <p className={styles.dropzoneHint}>
+          {}
+          <div className={styles.uploadZone}>
+            <p className={styles.uploadZone__hint}>
               Accepted format: PDF. Maximum file size is enforced by the server.
             </p>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className={styles.hiddenInput}
-              onChange={handleFileInputChange}
-            />
-
-            <div className={styles.uploadActions}>
-              <button
-                type="button"
-                className={styles.chooseBtn}
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                <FileUp size={14} />
-                <span>Choose file</span>
-              </button>
-
+            <div className={styles.uploadZone__row}>
+              <label className={styles.chooseBtn}>
+                <FileText size={14} aria-hidden />
+                Choose file
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    setSelectedFile(e.target.files[0] ?? null);
+                    setUploadError(null);
+                  }}
+                  disabled={isUploading}
+                />
+              </label>
               <button
                 type="button"
                 className={styles.uploadBtn}
                 onClick={handleUpload}
                 disabled={!selectedFile || isUploading}
               >
-                <Upload size={14} />
-                <span>{isUploading ? "Uploading..." : "Upload"}</span>
+                {isUploading ? (
+                  <>
+                    <Loader2 size={14} className={styles.spin} />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload size={14} />
+                    Upload
+                  </>
+                )}
               </button>
             </div>
-
-            {isUploading && selectedFile ? (
-              <div className={styles.uploadingFileBox}>
-                <span className={styles.uploadingFileMeta}>
-                  {selectedFile.name}
-                </span>
-                <span className={styles.uploadingFileSize}>
-                  {formatFileSize(selectedFile.size)}
+            {selectedFile ? (
+              <div className={styles.uploadZone__file}>
+                <FileText size={13} aria-hidden />
+                <span>{selectedFile.name}</span>
+                <span className={styles.uploadZone__size}>
+                  {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                 </span>
               </div>
             ) : (
-              <p className={styles.fileStatusText}>
-                {selectedFile
-                  ? `${selectedFile.name} (${formatFileSize(selectedFile.size)})`
-                  : "No file selected."}
-              </p>
+              <p className={styles.uploadZone__noFile}>No file selected.</p>
             )}
+            {uploadError && <p className={styles.uploadError}>{uploadError}</p>}
           </div>
 
-          {isLoadingDocs ? (
-            <p className={styles.statusMessage}>Loading your library...</p>
-          ) : documents.length === 0 ? (
-            <p className={styles.statusMessage}>
+          {}
+          {listLoading && (
+            <p className={styles.stateText}>Loading your library...</p>
+          )}
+          {!listLoading && !listError && documents.length === 0 && (
+            <p className={styles.stateText}>
               Your library is empty. Upload a PDF to index it for search and
-              Q&amp;A.
+              Q&A.
             </p>
-          ) : (
-            <div className={styles.docList}>
-              {documents.map((doc) => {
-                const docId = getDocId(doc);
-                const status = getDocStatus(doc);
-                const isSelected = String(docId) === String(activeDocId);
-                const isReady = status === "ready";
-
-                return (
+          )}
+          {!listLoading && documents.length > 0 && (
+            <ul className={styles.docList}>
+              {documents.map((doc) => (
+                <li key={doc.document_id}>
                   <div
-                    key={docId}
-                    role="button"
-                    tabIndex={0}
-                    className={`${styles.docItem} ${isSelected ? styles.docItemActive : ""}`}
-                    onClick={() => handleSelectDocument(doc)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleSelectDocument(doc);
-                      }
-                    }}
+                    className={`${styles.docItem} ${activeDoc?.document_id === doc.document_id ? styles["docItem--active"] : ""}`}
+                    onClick={() => handleSelectDoc(doc)}
                   >
-                    <div className={styles.docItemInfo}>
-                      <span className={styles.docTitle}>
-                        {getDocTitle(doc)}
-                      </span>
+                    <div className={styles.docItem__info}>
+                      <p className={styles.docItem__name}>{doc.title}</p>
                       <span
-                        className={
-                          isReady ? styles.badgeReady : styles.badgeProcessing
-                        }
+                        className={`${styles.badge} ${styles[`badge--${doc.status}`]}`}
                       >
-                        {status.toUpperCase()}
+                        {doc.status?.toUpperCase()}
                       </span>
                     </div>
-
                     <button
                       type="button"
-                      className={styles.deleteBtn}
-                      aria-label={`Delete ${getDocTitle(doc)}`}
-                      disabled={deletingId === docId}
-                      onClick={(e) => handleDeleteDocument(e, doc)}
+                      className={styles.docItem__delete}
+                      onClick={(e) => handleDelete(doc.document_id, e)}
+                      title="Delete document"
+                      aria-label="Delete document"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={14} aria-hidden />
                     </button>
                   </div>
-                );
-              })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {}
+        <div className={styles.viewer}>
+          {}
+          {!activeDoc && (
+            <div className={styles.viewer__empty}>
+              <p>
+                Choose a document from the library to open the reader, run
+                semantic search over its text, and ask questions with
+                AI-assisted answers grounded in that file.
+              </p>
             </div>
           )}
-        </aside>
 
-        <section className={styles.rightPanel}>
-          {!activeDocument ? (
-            <div className={styles.placeholderBox}>
-              Choose a document from the library to open the reader, run
-              semantic search over its text, and ask questions with AI-assisted
-              answers grounded in that file.
+          {}
+          {activeDoc && activeDoc.status !== "ready" && (
+            <div className={styles.viewer__empty}>
+              <p>
+                This document is not ready for preview or AI tools. Current
+                status: <strong>{activeDoc.status}</strong>.
+              </p>
             </div>
-          ) : activeStatus !== "ready" ? (
-            <div className={styles.placeholderBox}>
-              This document is not ready for preview or AI tools. Current
-              status: <strong>{activeStatus}</strong>.
-            </div>
-          ) : (
+          )}
+
+          {}
+          {activeDoc && activeDoc.status === "ready" && (
             <>
-              <div className={styles.docHeader}>
-                <h2 className={styles.docHeaderTitle}>
-                  {getDocTitle(activeDocument)}
-                </h2>
-              </div>
-
-              <div
-                className={styles.tabBar}
-                role="tablist"
-                aria-label="Document views"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === TABS.ALL}
-                  className={`${styles.tabBtn} ${activeTab === TABS.ALL ? styles.tabBtnActive : ""}`}
-                  onClick={() => setActiveTab(TABS.ALL)}
-                >
-                  All Views
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === TABS.ASK}
-                  className={`${styles.tabBtn} ${activeTab === TABS.ASK ? styles.tabBtnActive : ""}`}
-                  onClick={() => setActiveTab(TABS.ASK)}
-                >
-                  Ask AI
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === TABS.SEARCH}
-                  className={`${styles.tabBtn} ${activeTab === TABS.SEARCH ? styles.tabBtnActive : ""}`}
-                  onClick={() => setActiveTab(TABS.SEARCH)}
-                >
-                  Search
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === TABS.PREVIEW}
-                  className={`${styles.tabBtn} ${activeTab === TABS.PREVIEW ? styles.tabBtnActive : ""}`}
-                  onClick={() => setActiveTab(TABS.PREVIEW)}
-                >
-                  Preview
-                </button>
-              </div>
-
-              {showPreview && (
-                <div className={styles.readerSection}>
-                  <div>
-                    <h2 className={styles.sectionHeading}>Reader</h2>
-                    <p className={styles.sectionSubtext}>
-                      Inline preview of the selected PDF.
-                    </p>
-                  </div>
-
-                  <div className={styles.previewBox}>
-                    {isLoadingPreview ? (
-                      <p className={styles.previewLoadingText}>
-                        Loading document preview...
-                      </p>
-                    ) : previewError ? (
-                      <div className={styles.inlineError}>{previewError}</div>
-                    ) : pdfUrl ? (
-                      <iframe
-                        title={`PDF Preview - ${getDocTitle(activeDocument)}`}
-                        src={pdfUrl}
-                        className={styles.pdfIframe}
-                      />
-                    ) : null}
-                  </div>
+              <div className={styles.documentMeta}>
+                <div className={styles.documentMeta__heading}>
+                  <Info size={16} />
+                  <strong>{activeDoc.title}</strong>
                 </div>
-              )}
-
-              {showSearch && (
-                <form className={styles.toolSection} onSubmit={handleSearch}>
-                  <div>
-                    <h2 className={styles.sectionHeading}>Semantic search</h2>
-                    <p className={styles.sectionSubtext}>
-                      Finds passages by meaning (embeddings), not only exact
-                      keywords.
+                {metadataLoading ? (
+                  <p className={styles.stateText}>Loading document details...</p>
+                ) : (
+                  <p className={styles.stateText}>
+                    {activeDoc.mime_type || "application/pdf"} ·{" "}
+                    {activeDoc.byte_size
+                      ? `${(Number(activeDoc.byte_size) / 1024 / 1024).toFixed(2)} MB`
+                      : "File size unavailable"}
+                    {activeDoc.created_at
+                      ? ` · Added ${new Date(activeDoc.created_at).toLocaleDateString()}`
+                      : ""}
+                  </p>
+                )}
+                {metadataError && <p className={styles.inlineError}>{metadataError}</p>}
+              </div>
+              {}
+              <div className={styles.section}>
+                <h3 className={styles.section__title}>Reader</h3>
+                <p className={styles.section__sub}>
+                  Inline preview of the selected PDF.
+                </p>
+                <div className={styles.pdfFrame}>
+                  {previewLoading ? (
+                    <p className={styles.stateText}>
+                      Loading document preview...
                     </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="rag-search-query"
-                      className={styles.fieldLabel}
-                    >
-                      Search query
-                    </label>
-                    <input
-                      id="rag-search-query"
-                      type="text"
-                      className={styles.textInput}
-                      placeholder="Describe the topic or phrase you are looking for"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                  ) : pdfUrl ? (
+                    <iframe
+                      src={pdfUrl}
+                      className={styles.pdfIframe}
+                      title={activeDoc.title ?? "PDF Preview"}
                     />
-                  </div>
+                  ) : (
+                    <p className={styles.stateText}>Preview unavailable.</p>
+                  )}
+                </div>
+              </div>
 
+              <hr className={styles.divider} />
+
+              {}
+              <div className={styles.section}>
+                <h3 className={styles.section__title}>Semantic search</h3>
+                <p className={styles.section__sub}>
+                  Finds passages by meaning (embeddings), not only exact
+                  keywords.
+                </p>
+                <form onSubmit={handleSearch} className={styles.queryForm}>
+                  <label className={styles.fieldLabel}>Search query</label>
+                  <input
+                    type="text"
+                    className={styles.fieldInput}
+                    placeholder="Describe the topic or phrase you are looking for"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
                   <button
                     type="submit"
-                    className={styles.primaryActionBtn}
+                    className={styles.btnPrimary}
                     disabled={isSearching || !searchQuery.trim()}
                   >
-                    <Search size={14} />
-                    <span>{isSearching ? "Searching..." : "Search"}</span>
+                    {isSearching ? (
+                      <>
+                        <Loader2 size={14} className={styles.spin} />
+                        Searching...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} aria-hidden />
+                        Search
+                      </>
+                    )}
                   </button>
-
-                  {searchError && (
-                    <div className={styles.inlineError} role="alert">
-                      {searchError}
-                    </div>
-                  )}
-
-                  {searchResults.length > 0 && (
-                    <div className={styles.resultsList}>
-                      {searchResults.map((item, idx) => {
-                        const excerpt =
-                          item?.content ?? item?.excerpt ?? item?.text ?? "";
-                        const score = item?.score ?? item?.similarity;
-
-                        return (
-                          <div
-                            key={item?.id ?? idx}
-                            className={styles.excerptCard}
-                          >
-                            <div className={styles.excerptHeader}>
-                              <span>Excerpt #{idx + 1}</span>
-                              {score !== undefined && score !== null && (
-                                <span>
-                                  Similarity:{" "}
-                                  {typeof score === "number"
-                                    ? score.toFixed(3)
-                                    : score}
-                                </span>
-                              )}
-                            </div>
-                            <p className={styles.excerptText}>{excerpt}</p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
                 </form>
-              )}
-
-              {showAsk && (
-                <form className={styles.toolSection} onSubmit={handleAsk}>
-                  <div>
-                    <h2 className={styles.sectionHeading}>Ask with AI</h2>
-                    <p className={styles.sectionSubtext}>
-                      Answers use only retrieved excerpts from this PDF, with
-                      citations where possible. When the document includes code,
-                      the reply may show it in formatted blocks you can copy.
+                {searchError && (
+                  <p className={styles.inlineError}>{searchError}</p>
+                )}
+                {searchResults.length > 0 && (
+                  <ul className={styles.results}>
+                    {searchResults.map((r, i) => (
+                      <li key={i} className={styles.resultItem}>
+                        <p className={styles.resultItem__meta}>
+                          <strong>Chunk {(r.chunkIndex ?? i) + 1}</strong>
+                          <span className={styles.resultItem__relevance}>
+                            {" "}
+                            · relevance{" "}
+                            {r.score != null
+                              ? `${(r.score * 100).toFixed(1)}%`
+                              : "—"}
+                          </span>
+                        </p>
+                        <p className={styles.resultItem__text}>{r.excerpt}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {}
+                {!isSearching &&
+                  hasSearched &&
+                  searchResults.length === 0 &&
+                  !searchError && (
+                    <p className={styles.noResult}>
+                      No relevant passages found for this query.
                     </p>
-                  </div>
+                  )}
+              </div>
 
-                  <div>
-                    <label
-                      htmlFor="rag-ai-question"
-                      className={styles.fieldLabel}
-                    >
-                      Question
-                    </label>
-                    <textarea
-                      id="rag-ai-question"
-                      className={styles.textareaInput}
-                      placeholder="Ask a clear question in plain language. If the document does not cover it, the model should say so."
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                    />
-                  </div>
+              <hr className={styles.divider} />
 
+              {}
+              <div className={styles.section}>
+                <h3 className={styles.section__title}>Ask with AI</h3>
+                <p className={styles.section__sub}>
+                  Answers use only retrieved excerpts from this PDF, with
+                  citations where possible. When the document includes code, the
+                  reply may show it in formatted blocks you can copy.
+                </p>
+                <form onSubmit={handleAsk} className={styles.queryForm}>
+                  <label className={styles.fieldLabel}>Question</label>
+                  <textarea
+                    className={styles.fieldTextarea}
+                    placeholder="Ask a clear question in plain language. If the document does not cover it, the model should say so."
+                    value={aiQuery}
+                    onChange={(e) => setAiQuery(e.target.value)}
+                    rows={4}
+                  />
                   <button
                     type="submit"
-                    className={styles.primaryActionBtn}
-                    disabled={isAsking || !question.trim()}
+                    className={styles.btnPrimary}
+                    disabled={isAsking || !aiQuery.trim()}
                   >
-                    <Sparkles size={14} />
-                    <span>{isAsking ? "Asking..." : "Ask"}</span>
+                    {isAsking ? (
+                      <>
+                        <Loader2 size={14} className={styles.spin} />
+                        Asking...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} aria-hidden />
+                        Ask
+                      </>
+                    )}
                   </button>
-
-                  {askError && (
-                    <div className={styles.inlineError} role="alert">
-                      {askError}
-                    </div>
-                  )}
-
-                  {aiAnswer && !askError && (
-                    <div className={styles.answerBox}>
-                      <RagAnswerBody answer={aiAnswer} />
-                    </div>
-                  )}
                 </form>
-              )}
+                {askError && <p className={styles.inlineError}>{askError}</p>}
+                {aiAnswer && (
+                  <div className={styles.aiAnswer}>
+                    <RagAnswerBody>
+                      {aiAnswer.answer ?? aiAnswer.text ?? ""}
+                    </RagAnswerBody>
+
+                    {}
+                    {Array.isArray(aiAnswer.citations) &&
+                      aiAnswer.citations.length > 0 && (
+                        <p className={styles.aiAnswer__sources}>
+                          <span className={styles.aiAnswer__sourcesLabel}>
+                            Source Refs:
+                          </span>{" "}
+                          {aiAnswer.citations
+                            .map(
+                              (c) => `[${c.ref}] → chunk ${c.chunkIndex + 1}`,
+                            )
+                            .join("; ")}
+                        </p>
+                      )}
+                  </div>
+                )}
+              </div>
             </>
           )}
-        </section>
+        </div>
       </div>
     </div>
   );

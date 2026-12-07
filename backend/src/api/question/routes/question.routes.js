@@ -1,10 +1,11 @@
 import express from "express";
+
 import { authenticateUser } from "../../../middleware/authentication.js";
+
 import {
   generateQuestionDraftCoachController,
   createQuestionController,
   getQuestionsController,
-  getMyQuestionsController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
   getSingleQuestionController,
@@ -14,25 +15,23 @@ import {
 import {
   generateQuestionDraftCoachValidation,
   createQuestionValidation,
-  searchQuestionsSemanticValidation,
   getQuestionsValidation,
   searchQuestionsSemanticValidation,
   getSimilarQuestionsValidation,
   getSingleQuestionValidation,
   assessAnswerAgainstQuestionValidation,
-
 } from "../validation/question.validation.js";
 
 const router = express.Router();
 
 // T-09: Create Question & Auto-Embed
 router.post(
-  "/",
+  '/',
   authenticateUser,
   createQuestionValidation,
-  createQuestionController,
+  createQuestionController
 );
-//T-17 Question draft coach
+
 router.post(
   "/draft-coach",
   authenticateUser,
@@ -40,31 +39,28 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
-// T-11: Semantic Search Questions
 
+// T-11: Semantic Search Questions
 router.get(
   "/search",
   authenticateUser,
   searchQuestionsSemanticValidation,
-  searchQuestionsSemanticController,
+  searchQuestionsSemanticController
 );
-
-// question route: // 2. Get my questions
-router.get("/mine", authenticateUser, getMyQuestionsController);
 
 // T-11: Find Similar Questions
 router.get(
   "/:questionHash/similar",
   authenticateUser,
   getSimilarQuestionsValidation,
-  getSimilarQuestionsController,
+  getSimilarQuestionsController
 );
 // T-10: Get Questions
 router.get(
   "/",
   authenticateUser,
   getQuestionsValidation,
-  getQuestionsController,
+  getQuestionsController
 );
 //T-18
 router.post(
@@ -80,5 +76,28 @@ router.get(
   getSingleQuestionValidation,
   getSingleQuestionController,
 );
-
 export default router;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

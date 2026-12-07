@@ -1,12 +1,4 @@
 import { StatusCodes } from "http-status-codes";
-import { generateQuestionDraftCoachService } from "../service/geminiText.service.js";
-import {
-  createQuestionService,
-  getMyQuestionsService,
-  searchQuestionsSemanticService,
-} from "../service/question.service.js";
-
-
 import {
   generateQuestionDraftCoachService,
   assessAnswerAgainstQuestionService,
@@ -17,7 +9,6 @@ import { searchQuestionsSemanticService } from "../service/question.service.js";
 import { getSimilarQuestionsService } from "../service/question.service.js";
 import { getSingleQuestionService } from "../service/question.service.js";
 //T-09 creat question
-
 export const createQuestionController = async (req, res, next) => {
   try {
     // Extract title and content from the request body
@@ -66,33 +57,6 @@ export const getQuestionsController = async (req, res, next) => {
     next(error);
   }
 };
-
-// ====================================================
-// T-11: SEMANTIC SEARCH QUESTIONS CONTROLLER
-// ====================================================
-export const searchQuestionsSemanticController = async (req, res, next) => {
-  try {
-    const { query, k, threshold } = req.query;
-
-    const result = await searchQuestionsSemanticService({
-      query,
-      k: k !== undefined ? Number(k) : undefined,
-      threshold: threshold !== undefined ? Number(threshold) : undefined,
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Semantic search completed successfully",
-      data: result.data,
-      meta: result.meta,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
-// T-17 question draft controller 
 
 export const generateQuestionDraftCoachController = async (req, res, next) => {
   try {
@@ -168,6 +132,7 @@ export const getSimilarQuestionsController = async (req, res, next) => {
     next(error);
   }
 };
+
 
 // T-10: get single Question Controller
 export const getSingleQuestionController = async (req, res, next) => {

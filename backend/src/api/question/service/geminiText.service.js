@@ -3,7 +3,6 @@ import { safeExecute } from "../../../../db/config.js";
 import { NotFoundError } from "../../../utils/errors/index.js";
 import { ServiceUnavailableError } from "../../../utils/errors/index.js";
 
-//T-17 Question draft
 export const generateQuestionDraftCoachService = async ({ title, content }) => {
   try {
     // Check whether the Gemini API key exists
@@ -99,6 +98,8 @@ Give practical suggestions that help the user improve their draft.
     );
   }
 };
+
+
 
 export const assessAnswerAgainstQuestionService = async ({
   questionHash,

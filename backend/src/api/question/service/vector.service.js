@@ -1,314 +1,428 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
-import { safeExecute } from "../../../../db/config.js";
 
-import { ServiceUnavailableError } from "../../../utils/errors/index.js";
+import { GoogleGenAI } from '@google/genai';
+import { ServiceUnavailableError } from '../../../utils/errors/index.js';
+import { safeExecute } from '../../../../db/config.js';
+import { buildEmbeddingRequest } from '../../../utils/embeddingRequest.js';
 
-// ----------------------------------------------------
-//  CONFIGURATION
-// ----------------------------------------------------
 
 const GEMINI_EMBEDDING_MODEL =
-  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
-
+  process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-
-const configuredThreshold = Number(process.env.RECOMMEND_THRESHOLD);
-const configuredK = Number(process.env.RECOMMEND_K);
-
-const RECOMMEND_THRESHOLD =
-  process.env.RECOMMEND_THRESHOLD !== undefined &&
-  Number.isFinite(configuredThreshold)
-    ? configuredThreshold
-    : 0.75;
-
-const RECOMMEND_K =
-  process.env.RECOMMEND_K !== undefined && Number.isInteger(configuredK)
-    ? configuredK
-    : 5;
+const RECOMMEND_THRESHOLD = Number(process.env.RECOMMEND_THRESHOLD) || 0.75;
+const RECOMMEND_K = Number(process.env.RECOMMEND_K) || 5;
+const EMBEDDING_DIMENSIONS = 768;
+const MAX_K = 20;
 
 if (!GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY environment variable is required");
+  throw new Error('GEMINI_API_KEY environment variable is required!');
 }
 
-const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
-const geminiEmbeddingModel = genAI.getGenerativeModel({
-  model: GEMINI_EMBEDDING_MODEL,
-});
 
-// ----------------------------------------------------
-//  TEXT NORMALIZATION
-// ----------------------------------------------------
 
-function normalizeWhitespace(value) {
-  if (typeof value !== "string") return "";
 
-  return value.replace(/\s+/g, " ").trim();
+
+
+
+
+function normalizeWhiteSpace(value) {
+  return value.replace(/\s+/g, ' ').trim();
 }
 
-export const normalizeQuestionText = (input) => {
-  if (typeof input === "string") {
-    return normalizeWhitespace(input);
+
+
+
+
+
+
+
+export function normalizeQuestionText({ title }) {
+  return normalizeWhiteSpace(`${title || ''}`.normalize('NFKC').toLowerCase());
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+export async function generateQuestionEmbedding(sourceText, options = {}) {
+  const { taskType = 'RETRIEVAL_DOCUMENT' } = options;
+
+  try {
+    const result = await ai.models.embedContent(
+      buildEmbeddingRequest({
+        model: GEMINI_EMBEDDING_MODEL,
+        text: sourceText,
+        taskType,
+        dimensions: EMBEDDING_DIMENSIONS,
+      }),
+    );
+
+
+    const values = result?.embeddings?.[0]?.values;
+
+    if (!Array.isArray(values) || values.length === 0) {
+      throw new Error('Gemini embedding response does not contain values.');
+    }
+
+    return { embedding: values };
+  } catch (error) {
+    console.error('Error generating embedding:', error);
+    throw error;
   }
+}
 
-  const title = normalizeWhitespace(input?.title || "");
-  const content = normalizeWhitespace(input?.content || "");
 
-  return normalizeWhitespace(`${title} ${content}`);
-};
 
-// ----------------------------------------------------
-//  VECTOR CONFIGURATION
-// ----------------------------------------------------
 
-export const getVectorConfig = () => ({
-  model: GEMINI_EMBEDDING_MODEL,
-  threshold: RECOMMEND_THRESHOLD,
-  defaultLimit: RECOMMEND_K,
-});
 
-// ----------------------------------------------------
-//  COSINE SIMILARITY
-// ----------------------------------------------------
 
-function computeCosineSimilarity(vecA, vecB) {
-  if (
-    !Array.isArray(vecA) ||
-    !Array.isArray(vecB) ||
-    vecA.length === 0 ||
-    vecA.length !== vecB.length
-  ) {
-    return 0;
+
+function validateEmbedding(embedding) {
+  if (!Array.isArray(embedding)) {
+    throw new Error('Embedding must be an array');
+  }
+  if (embedding.length === 0) {
+    throw new Error('Embedding cannot be empty');
+  }
+  if (!embedding.every(elem => typeof elem === 'number' && !isNaN(elem))) {
+    throw new Error('Embedding must contain only valid numbers');
+  }
+}
+
+
+
+
+
+
+function parseEmbedding(raw) {
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+export async function storeQuestionVector({
+  questionId,
+  sourceText,
+  embedding = [],
+  status = 'ready',
+}) {
+
+  if (status === 'ready') {
+    validateEmbedding(embedding);
+  }
+  const embeddingJson = JSON.stringify(embedding);
+
+  const sql = `
+    INSERT INTO question_vectors (question_id, source_text, embedding, status)
+    VALUES (?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+      source_text = VALUES(source_text),
+      embedding   = VALUES(embedding),
+      status      = VALUES(status),
+      updated_at  = CURRENT_TIMESTAMP
+  `;
+  await safeExecute(sql, [questionId, sourceText, embeddingJson, status]);
+}
+
+
+
+
+
+
+
+async function retrieveReadyEmbeddings() {
+  const sql =
+    'SELECT question_id, embedding FROM question_vectors WHERE status = ?';
+  const rows = await safeExecute(sql, ['ready']);
+
+  const embeddings = [];
+  for (const row of rows) {
+    try {
+      embeddings.push({
+        questionId: row.question_id,
+        embedding: parseEmbedding(row.embedding),
+      });
+    } catch (parseError) {
+      console.warn(
+        `Skipping question ${row.question_id}: failed to parse embedding JSON`,
+        parseError,
+      );
+    }
+  }
+  return embeddings;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+export function calculateCosineSimilarity(vectorA, vectorB) {
+  if (vectorA.length !== vectorB.length) {
+    throw new Error(
+      `Vectors must have same length. Got ${vectorA.length} and ${vectorB.length}`,
+    );
   }
 
   let dotProduct = 0;
-  let normA = 0;
-  let normB = 0;
-
-  for (let i = 0; i < vecA.length; i++) {
-    const a = Number(vecA[i]);
-    const b = Number(vecB[i]);
-
-    if (!Number.isFinite(a) || !Number.isFinite(b)) {
-      return 0;
-    }
-
-    dotProduct += a * b;
-    normA += a * a;
-    normB += b * b;
+  let magnitudeA = 0;
+  let magnitudeB = 0;
+  for (let i = 0; i < vectorA.length; i++) {
+    dotProduct += vectorA[i] * vectorB[i];
+    magnitudeA += vectorA[i] * vectorA[i];
+    magnitudeB += vectorB[i] * vectorB[i];
   }
+  magnitudeA = Math.sqrt(magnitudeA);
+  magnitudeB = Math.sqrt(magnitudeB);
 
-  if (normA === 0 || normB === 0) {
+  if (magnitudeA === 0 || magnitudeB === 0) {
     return 0;
   }
-
-  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+  return dotProduct / (magnitudeA * magnitudeB);
 }
 
-// ----------------------------------------------------
-//  GEMINI EMBEDDING GENERATION
-// ----------------------------------------------------
 
-/**
- * taskType:
- * RETRIEVAL_DOCUMENT = embedding for a saved question
- * RETRIEVAL_QUERY    = embedding for a search request
- */
 
-export const generateQuestionEmbedding = async (
-  text,
-  taskType = "RETRIEVAL_DOCUMENT",
-) => {
-  const cleanText = normalizeWhitespace(text);
 
-  if (!cleanText) {
-    return [];
-  }
 
-  try {
-    const result = await geminiEmbeddingModel.embedContent({
-      content: {
-        role: "user",
-        parts: [{ text: cleanText }],
-      },
-      taskType,
-    });
+export function getVectorConfig() {
+  return {
+    recommendThreshold: RECOMMEND_THRESHOLD,
+    recommendK: RECOMMEND_K,
+  };
+}
 
-    const values = result?.embedding?.values;
 
+
+
+const normalizeK = k => (k > 0 ? Math.min(k, MAX_K) : RECOMMEND_K);
+
+
+const normalizeThreshold = threshold =>
+  typeof threshold === 'number' && threshold >= 0 && threshold <= 1
+    ? threshold
+    : RECOMMEND_THRESHOLD;
+
+
+
+
+
+
+
+
+
+
+
+
+
+function rankBySimilarity(
+  referenceEmbedding,
+  storedEmbeddings,
+  { threshold, k, excludeQuestionId },
+) {
+  const similarities = [];
+
+  for (const stored of storedEmbeddings) {
     if (
-      !Array.isArray(values) ||
-      values.length === 0 ||
-      !values.every(Number.isFinite)
+      excludeQuestionId !== undefined &&
+      String(stored.questionId) === String(excludeQuestionId)
     ) {
-      throw new Error("Gemini returned an invalid embedding");
+      continue;
     }
-
-    return values;
-  } catch (error) {
-    throw new ServiceUnavailableError(
-      `Failed to generate embedding: ${error.message}`,
-    );
-  }
-};
-
-// ----------------------------------------------------
-//  STORE QUESTION VECTOR
-// ----------------------------------------------------
-
-/**
- * Saves a question embedding.
- *
- * Database columns:
- * question_id, source_text, embedding, status
- */
-
-export const storeQuestionVector = async ({
-  questionId,
-  sourceText,
-  embedding,
-}) => {
-  if (!Array.isArray(embedding) || embedding.length === 0) {
-    throw new Error("A valid question embedding is required");
+    try {
+      const score = calculateCosineSimilarity(
+        referenceEmbedding,
+        stored.embedding,
+      );
+      if (score >= threshold) {
+        similarities.push({ questionId: stored.questionId, score });
+      }
+    } catch (error) {
+      console.warn(
+        `Failed to calculate similarity for question ${stored.questionId}:`,
+        error.message,
+      );
+    }
   }
 
-  const serializedVector = JSON.stringify(embedding);
+  similarities.sort((a, b) => b.score - a.score);
+  return similarities.slice(0, k);
+}
+
+
+
+
+
+
+
+
+async function attachQuestionDetails(topResults) {
+  if (topResults.length === 0) return [];
+
+  const questionIds = topResults.map(r => r.questionId);
+  const placeholders = questionIds.map(() => '?').join(',');
 
   const sql = `
-    INSERT INTO question_vectors
-      (question_id, source_text, embedding, status)
-    VALUES (?, ?, ?, 'ready')
-    ON DUPLICATE KEY UPDATE
-      source_text = VALUES(source_text),
-      embedding = VALUES(embedding),
-      status = 'ready',
-      updated_at = CURRENT_TIMESTAMP
+    SELECT
+      q.question_id   AS questionId,
+      q.question_hash AS questionHash,
+      q.title,
+      q.content,
+      q.created_at    AS createdAt,
+      q.updated_at    AS updatedAt,
+      u.user_id       AS userId,
+      u.first_name    AS firstName,
+      u.last_name     AS lastName,
+      COUNT(DISTINCT a.answer_id) AS answerCount
+    FROM questions q
+    JOIN users u ON u.user_id = q.user_id
+    LEFT JOIN answers a ON a.question_id = q.question_id
+    WHERE q.question_id IN (${placeholders})
+    GROUP BY q.question_id, u.user_id
   `;
+  const rows = await safeExecute(sql, questionIds);
 
-  await safeExecute(sql, [questionId, sourceText, serializedVector]);
-};
 
-// ----------------------------------------------------
-//  PARSE STORED VECTOR
-// ----------------------------------------------------
+  const questionMap = {};
+  rows.forEach(row => {
+    questionMap[String(row.questionId)] = {
+      id: row.questionId,
+      questionHash: row.questionHash,
+      title: row.title,
+      content: row.content,
+      answerCount: row.answerCount,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      author: {
+        id: row.userId,
+        firstName: row.firstName,
+        lastName: row.lastName,
+      },
+    };
+  });
 
-function parseStoredVector(embedding) {
-  const vector =
-    typeof embedding === "string" ? JSON.parse(embedding) : embedding;
 
-  if (
-    !Array.isArray(vector) ||
-    vector.length === 0 ||
-    !vector.every((value) => Number.isFinite(Number(value)))
-  ) {
-    return null;
-  }
-
-  return vector.map(Number);
+  return topResults
+    .filter(result => questionMap[String(result.questionId)])
+    .map(result => ({
+      score: Number(result.score.toFixed(6)),
+      ...questionMap[String(result.questionId)],
+    }));
 }
 
-// ----------------------------------------------------
-//  RANK SIMILAR VECTORS
-// ----------------------------------------------------
 
-async function rankSimilarVectors(
-  targetEmbedding,
-  {
-    limit = RECOMMEND_K,
-    threshold = RECOMMEND_THRESHOLD,
-    excludeQuestionId = null,
-  } = {},
-) {
-  // Retrieve only active/ready vectors
-  let sql = `
-    SELECT question_id, embedding
-    FROM question_vectors
-    WHERE status = 'ready'
-  `;
 
-  const params = [];
 
-  // Exclude the current question for similar-question searches
-  if (excludeQuestionId !== null) {
-    sql += " AND question_id != ?";
-    params.push(excludeQuestionId);
+
+
+
+
+
+
+
+export async function findSimilarQuestionByText({
+  sourceText,
+  threshold,
+  k,
+}) {
+  const normalizedK = normalizeK(k);
+  const normalizedThreshold = normalizeThreshold(threshold);
+
+
+  let embeddingResult;
+  try {
+    embeddingResult = await generateQuestionEmbedding(sourceText, {
+      taskType: 'RETRIEVAL_QUERY',
+    });
+  } catch (error) {
+    throw new ServiceUnavailableError(
+      'Failed to generate embedding for search query. Please try again later.',
+    );
   }
 
-  const rows = await safeExecute(sql, params);
 
-  if (!rows || rows.length === 0) {
-    return [];
-  }
-
-  return rows
-    .map((row) => {
-      const storedVector = parseStoredVector(row.embedding);
-
-      if (!storedVector) {
-        return null;
-      }
-
-      const score = computeCosineSimilarity(targetEmbedding, storedVector);
-
-      return {
-        question_id: row.question_id,
-        score,
-      };
-    })
-    .filter((item) => item !== null && item.score >= threshold)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-}
-
-// ----------------------------------------------------
-//  FIND SIMILAR QUESTIONS BY TEXT
-// ----------------------------------------------------
-
-export const findSimilarQuestionsByText = async (text, options = {}) => {
-  // For a text search, use RETRIEVAL_QUERY
-  const queryEmbedding = await generateQuestionEmbedding(
-    text,
-    "RETRIEVAL_QUERY",
+  const storedEmbeddings = await retrieveReadyEmbeddings();
+  const topResults = rankBySimilarity(
+    embeddingResult.embedding,
+    storedEmbeddings,
+    { threshold: normalizedThreshold, k: normalizedK },
   );
 
-  if (queryEmbedding.length === 0) {
-    return [];
-  }
 
-  return rankSimilarVectors(queryEmbedding, options);
-};
+  const similarQuestions = await attachQuestionDetails(topResults);
+  return { ...embeddingResult, similarQuestions };
+}
 
-// ----------------------------------------------------
-//  FIND SIMILAR QUESTIONS BY QUESTION ID
-// ----------------------------------------------------
 
-export const findSimilarQuestionsByQuestionId = async (
+
+
+
+
+
+
+
+
+
+export async function findSimilarQuestionByQuestionId({
   questionId,
-  options = {},
-) => {
+  threshold,
+  k,
+}) {
+  const normalizedK = normalizeK(k);
+  const normalizedThreshold = normalizeThreshold(threshold);
+
+
   const rows = await safeExecute(
-    `
-      SELECT embedding
-      FROM question_vectors
-      WHERE question_id = ?
-        AND status = 'ready'
-    `,
+    'SELECT embedding, status FROM question_vectors WHERE question_id = ?',
     [questionId],
   );
-
-  if (!rows || rows.length === 0) {
+  if (rows.length === 0 || rows[0].status !== 'ready') {
     return [];
   }
 
-  const targetEmbedding = parseStoredVector(rows[0].embedding);
 
-  if (!targetEmbedding) {
+  let sourceEmbedding;
+  try {
+    sourceEmbedding = parseEmbedding(rows[0].embedding);
+    validateEmbedding(sourceEmbedding);
+  } catch (error) {
+    console.warn(`Source question ${questionId} has an invalid embedding.`);
     return [];
   }
 
-  return rankSimilarVectors(targetEmbedding, {
-    ...options,
+
+  const storedEmbeddings = await retrieveReadyEmbeddings();
+  const topResults = rankBySimilarity(sourceEmbedding, storedEmbeddings, {
+    threshold: normalizedThreshold,
+    k: normalizedK,
     excludeQuestionId: questionId,
   });
-};
+
+
+  return attachQuestionDetails(topResults);
+}

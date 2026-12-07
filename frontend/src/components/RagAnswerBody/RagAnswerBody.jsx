@@ -1,14 +1,14 @@
-/**
- * Renders RAG "answer" text as Markdown (incl. fenced code) with readable styling.
- */
+
+
+
 import { useCallback, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Copy, Check } from 'lucide-react';
 import styles from './RagAnswerBody.module.css';
 
-/**
- * @param {{ children: string }} props
- */
+
+
+
 export default function RagAnswerBody({ children }) {
   const text = typeof children === 'string' ? children : '';
   if (!text.trim()) return null;
