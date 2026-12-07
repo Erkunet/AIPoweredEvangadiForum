@@ -54,6 +54,12 @@ router.get(
 );
 
 // AI query grounded in the PDF document
+router.post(
+  "/documents/:documentId/query",
+  authenticateUser,
+  queryDocumentValidation,
+  queryDocumentController,
+);
 
 // Delete a RAG document
 router.delete(

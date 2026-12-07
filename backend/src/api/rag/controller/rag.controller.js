@@ -42,7 +42,19 @@ export const searchInDocumentController = async (req, res) => {
 
 // T-23
 // AI query grounded in an uploaded PDF document
+export const queryDocumentController = async (req, res) => {
+  const result = await queryDocumentService({
+    documentId: Number(req.params.documentId),
+    userId: req.user.id,
+    query: req.body.query,
+  });
 
+  res.status(200).json({
+    success: true,
+    message: "Answer and citations",
+    data: result,
+  });
+};
 
 
 // T-24: Get RAG document metadata
