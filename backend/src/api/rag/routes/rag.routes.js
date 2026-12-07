@@ -56,7 +56,12 @@ router.get(
 // AI query grounded in the PDF document
 
 // Delete a RAG document
-
+router.delete(
+  "/documents/:documentId",
+  authenticateUser,
+  documentIdParamValidation,
+  deleteDocumentController,
+);
 export default router;
 
 

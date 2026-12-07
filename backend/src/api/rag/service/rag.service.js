@@ -363,4 +363,33 @@ export const listDocumentsForUserService = async ({ userId }) => {
 
 
 //T-24: Delete one RAG document and its associated chunks and vectors
+export const deleteDocumentService = async ({ documentId, userId }) => {
+  // 1. Verify that the document belongs to this user
+  const document = await assertOwnedDocument({
+    documentId,
+    userId,
+  });
 
+  // 2. Get the absolute path of the PDF
+  const filePath = path.resolve(process.cwd(), document.storage_path);
+
+  // 3. Delete the PDF file
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    // Ignore the error if the file is already missing
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  // 4. Delete the document record from the database
+  // Related chunks and vectors are deleted automatically by CASCADE
+  await safeExecute(
+    `DELETE FROM documents
+     WHERE document_id = ? AND user_id = ?`,
+    [documentId, userId],
+  );
+
+  return { id: documentId };
+};
