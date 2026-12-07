@@ -96,3 +96,14 @@ export const listDocumentsController = async (req, res, next) => {
 
 
 // T-24: Delete one RAG document and its associated chunks and vectors
+export const deleteDocumentController = async (req, res) => {
+  const result = await deleteDocumentService({
+    documentId: Number(req.params.documentId),
+    userId: req.user.id,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Document deleted successfully.",
+    data: result,
+  });}
