@@ -46,5 +46,13 @@ export const queryDocumentValidation = [
 
   validationErrorHandler,
 ];
+// T-24: Validate document ID parameter
+export const documentIdParamValidation = [
+  param("documentId")
+    .isInt({ min: 1 })
+    .withMessage("Document ID must be a positive integer."),
+  validationErrorHandler,
+];
+
 
 
