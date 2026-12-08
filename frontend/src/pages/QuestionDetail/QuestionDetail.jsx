@@ -352,6 +352,31 @@ export default function QuestionDetail() {
     question.created_at || question.createdAt || question.created_on,
   );
 
+  // የተጨመረ፡ የራሱ ጥያቄ መሆኑን ማረጋገጫ
+  const storedUserRaw = localStorage.getItem("user");
+  let currentUser = null;
+  try {
+    currentUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+  } catch {
+    currentUser = null;
+  }
+  const currentUserId =
+    currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId ?? null;
+  const questionAuthorId =
+    question?.user_id ??
+    question?.userId ??
+    question?.author_id ??
+    question?.authorId ??
+    question?.author?.id ??
+    question?.author?.user_id ??
+    question?.user?.id ??
+    question?.user?.user_id ??
+    null;
+  const isQuestionOwner =
+    currentUserId !== null &&
+    questionAuthorId !== null &&
+    String(currentUserId) === String(questionAuthorId);
+
   return (
     <main className={styles.pageWrapper}>
       <div className={styles.backRow}>
@@ -456,142 +481,151 @@ export default function QuestionDetail() {
             )}
           </section>
 
-          <section className={styles.composerCard}>
-            <h2 className={styles.sectionHeading}>Contribute an answer</h2>
+          {/* የተጨመረ፡ የራሱ ጥያቄ ከሆነ ፎርሙን መደበቅ */}
+          {isQuestionOwner ? (
+            <section className={styles.composerCard}>
+              <p className={styles.helperNote}>
+                You cannot post an answer to your own question.
+              </p>
+            </section>
+          ) : (
+            <section className={styles.composerCard}>
+              <h2 className={styles.sectionHeading}>Contribute an answer</h2>
 
-            <form onSubmit={handlePostAnswer}>
-              {answerError && (
-                <p className={styles.submitErrorText} role="alert">
-                  {answerError}
-                </p>
-              )}
+              <form onSubmit={handlePostAnswer}>
+                {answerError && (
+                  <p className={styles.submitErrorText} role="alert">
+                    {answerError}
+                  </p>
+                )}
 
-              <div className={styles.editorShell}>
-                <div className={styles.toolbar}>
-                  <div className={styles.toolbarLeft}>
-                    <button
-                      type="button"
-                      className={styles.toolBtn}
-                      onClick={() => insertFormat("**", "**", "bold")}
-                      aria-label="Bold"
-                      disabled={isPosting || isCheckingFit}
-                    >
-                      <Bold size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.toolBtn}
-                      onClick={() => insertFormat("*", "*", "italic")}
-                      aria-label="Italic"
-                      disabled={isPosting || isCheckingFit}
-                    >
-                      <Italic size={12} />
-                    </button>
-                    <span className={styles.toolbarDivider} />
-                    <button
-                      type="button"
-                      className={styles.toolBtn}
-                      onClick={() => insertFormat("`", "`", "code")}
-                      aria-label="Code"
-                      disabled={isPosting || isCheckingFit}
-                    >
-                      <Code size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.toolBtn}
-                      onClick={() =>
-                        insertFormat("[", "](https://example.com)", "link")
-                      }
-                      aria-label="Link"
-                      disabled={isPosting || isCheckingFit}
-                    >
-                      <Link2 size={12} />
-                    </button>
-                  </div>
+                <div className={styles.editorShell}>
+                  <div className={styles.toolbar}>
+                    <div className={styles.toolbarLeft}>
+                      <button
+                        type="button"
+                        className={styles.toolBtn}
+                        onClick={() => insertFormat("**", "**", "bold")}
+                        aria-label="Bold"
+                        disabled={isPosting || isCheckingFit}
+                      >
+                        <Bold size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.toolBtn}
+                        onClick={() => insertFormat("*", "*", "italic")}
+                        aria-label="Italic"
+                        disabled={isPosting || isCheckingFit}
+                      >
+                        <Italic size={12} />
+                      </button>
+                      <span className={styles.toolbarDivider} />
+                      <button
+                        type="button"
+                        className={styles.toolBtn}
+                        onClick={() => insertFormat("`", "`", "code")}
+                        aria-label="Code"
+                        disabled={isPosting || isCheckingFit}
+                      >
+                        <Code size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.toolBtn}
+                        onClick={() =>
+                          insertFormat("[", "](https://example.com)", "link")
+                        }
+                        aria-label="Link"
+                        disabled={isPosting || isCheckingFit}
+                      >
+                        <Link2 size={12} />
+                      </button>
+                    </div>
 
-                  <span className={styles.charCounter}>
-                    {answerText.length} characters
-                  </span>
-                </div>
-
-                <textarea
-                  id="contribute-answer-textarea"
-                  className={styles.textarea}
-                  rows={6}
-                  value={answerText}
-                  onChange={(event) => {
-                    setAnswerText(event.target.value);
-                    if (answerError) setAnswerError("");
-                    if (fitError) setFitError("");
-                  }}
-                  placeholder="Type your answer here... You can use Markdown to format your code!"
-                  disabled={isPosting || isCheckingFit}
-                />
-              </div>
-
-              {fitError && (
-                <p className={styles.submitErrorText} role="alert">
-                  {fitError}
-                </p>
-              )}
-
-              {fitResult && (
-                <div
-                  className={`${styles.fitBox} ${
-                    styles[`fit_${String(fitResult.level).toLowerCase()}`] ||
-                    styles.fit_partial
-                  }`}
-                >
-                  <div className={styles.fitTop}>
-                    <span className={styles.fitLabel}>
-                      {String(fitResult.level).toUpperCase()}
+                    <span className={styles.charCounter}>
+                      {answerText.length} characters
                     </span>
-                    <button
-                      type="button"
-                      className={styles.fitCloseBtn}
-                      onClick={() => setFitResult(null)}
-                      aria-label="Close"
-                    >
-                      <X size={13} />
-                    </button>
                   </div>
-                  {fitResult.note && (
-                    <p className={styles.fitNote}>{fitResult.note}</p>
-                  )}
-                </div>
-              )}
 
-              <div className={styles.composerBottom}>
-                <div className={styles.fitControls}>
-                  <button
-                    type="button"
-                    className={styles.checkFitBtn}
-                    onClick={handleCheckFit}
-                    disabled={isCheckingFit || isPosting}
+                  <textarea
+                    id="contribute-answer-textarea"
+                    className={styles.textarea}
+                    rows={6}
+                    value={answerText}
+                    onChange={(event) => {
+                      setAnswerText(event.target.value);
+                      if (answerError) setAnswerError("");
+                      if (fitError) setFitError("");
+                    }}
+                    placeholder="Type your answer here... You can use Markdown to format your code!"
+                    disabled={isPosting || isCheckingFit}
+                  />
+                </div>
+
+                {fitError && (
+                  <p className={styles.submitErrorText} role="alert">
+                    {fitError}
+                  </p>
+                )}
+
+                {fitResult && (
+                  <div
+                    className={`${styles.fitBox} ${
+                      styles[`fit_${String(fitResult.level).toLowerCase()}`] ||
+                      styles.fit_partial
+                    }`}
                   >
-                    <Sparkles size={12} />
-                    <span>
-                      {isCheckingFit ? "Checking fit..." : "Check draft fit"}
+                    <div className={styles.fitTop}>
+                      <span className={styles.fitLabel}>
+                        {String(fitResult.level).toUpperCase()}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.fitCloseBtn}
+                        onClick={() => setFitResult(null)}
+                        aria-label="Close"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                    {fitResult.note && (
+                      <p className={styles.fitNote}>{fitResult.note}</p>
+                    )}
+                  </div>
+                )}
+
+                <div className={styles.composerBottom}>
+                  <div className={styles.fitControls}>
+                    <button
+                      type="button"
+                      className={styles.checkFitBtn}
+                      onClick={handleCheckFit}
+                      disabled={isCheckingFit || isPosting}
+                    >
+                      <Sparkles size={12} />
+                      <span>
+                        {isCheckingFit ? "Checking fit..." : "Check draft fit"}
+                      </span>
+                    </button>
+
+                    <span className={styles.helperNote}>
+                      Relevance only. Not grading correctness. You need at least
+                      20 characters.
                     </span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={styles.submitBtn}
+                    disabled={isPosting || isCheckingFit}
+                  >
+                    {isPosting ? "Posting..." : "Post Your Answer"}
                   </button>
-
-                  <span className={styles.helperNote}>
-                    Relevance only. Not grading correctness. You need at least
-                    20 characters.
-                  </span>
                 </div>
-
-                <button
-                  type="submit"
-                  className={styles.submitBtn}
-                  disabled={isPosting || isCheckingFit}
-                >
-                  {isPosting ? "Posting..." : "Post Your Answer"}
-                </button>
-              </div>
-            </form>
-          </section>
+              </form>
+            </section>
+          )}
         </div>
 
         {relatedQuestions.length > 0 && (

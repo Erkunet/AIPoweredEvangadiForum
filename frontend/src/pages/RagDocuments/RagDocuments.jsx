@@ -1,9 +1,3 @@
-
-
-
-
-
-
 import { useState, useEffect, useRef, useCallback } from "react";
 import { FileText, Upload, Trash2, Sparkles, Loader2, RefreshCw, Info } from "lucide-react";
 import { listDocuments, getDocumentMeta, uploadPdf, deleteDocument, searchInDocument, queryDocument, fetchPdfObjectUrl } from "../../services/rag/rag.service.js";
@@ -16,34 +10,28 @@ export default function RagDocuments() {
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState(null);
 
-
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
   const fileInputRef = useRef(null);
 
-
   const [activeDoc, setActiveDoc] = useState(null);
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [metadataError, setMetadataError] = useState(null);
 
-
   const [pdfUrl, setPdfUrl] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
 
-
   const [aiQuery, setAiQuery] = useState("");
   const [aiAnswer, setAiAnswer] = useState(null);
   const [isAsking, setIsAsking] = useState(false);
   const [askError, setAskError] = useState(null);
-
 
   const loadDocuments = useCallback(async () => {
     try {
@@ -66,7 +54,6 @@ export default function RagDocuments() {
   useEffect(() => {
     loadDocuments();
   }, [loadDocuments]);
-
 
   useEffect(() => {
     setPdfUrl((prev) => {
@@ -98,7 +85,6 @@ export default function RagDocuments() {
     };
   }, [activeDoc?.document_id]);
 
-
   const handleUpload = async () => {
     if (!selectedFile) return;
     try {
@@ -128,7 +114,6 @@ export default function RagDocuments() {
     }
   };
 
-
   const handleDelete = async (docId, e) => {
     e.stopPropagation();
     if (!window.confirm("Delete this PDF and its indexed content?")) return;
@@ -147,7 +132,6 @@ export default function RagDocuments() {
       );
     }
   };
-
 
   const handleSelectDoc = async (doc) => {
     setActiveDoc(doc);
@@ -177,7 +161,6 @@ export default function RagDocuments() {
     setHasSearched(false);
   };
 
-
   const handleSearch = async (e) => {
     e.preventDefault();
     if (!searchQuery.trim() || !activeDoc) return;
@@ -194,7 +177,6 @@ export default function RagDocuments() {
       setIsSearching(false);
     }
   };
-
 
   const handleAsk = async (e) => {
     e.preventDefault();
@@ -552,3 +534,4 @@ export default function RagDocuments() {
     </div>
   );
 }
+

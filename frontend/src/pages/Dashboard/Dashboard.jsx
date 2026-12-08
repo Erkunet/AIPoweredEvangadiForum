@@ -49,11 +49,17 @@ function getAvatarColor(seed = "") {
 
 function formatRelativeTime(dateInput) {
   if (!dateInput) return "Recently";
-  const date = new Date(dateInput);
+
+  const raw = String(dateInput).trim();
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
+    ? raw.replace(" ", "T") + "Z"
+    : raw;
+
+  const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return String(dateInput);
 
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "Just now";
+  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (Math.abs(diffSeconds) < 60) return "Just now";
 
   const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   const units = [
@@ -66,8 +72,9 @@ function formatRelativeTime(dateInput) {
   ];
 
   for (const unit of units) {
-    if (Math.abs(seconds) >= unit.seconds) {
-      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
+    if (Math.abs(diffSeconds) >= unit.seconds) {
+      const signedValue = -Math.round(diffSeconds / unit.seconds);
+      return formatter.format(signedValue, unit.name);
     }
   }
 
