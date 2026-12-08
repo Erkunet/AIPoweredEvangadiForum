@@ -2,6 +2,8 @@ import { randomBytes } from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import { safeExecute } from "../../../../db/config.js";
 import { NotFoundError } from "../../../utils/errors/index.js";
+
+//T-09-Create questions-ERKU KIFLE
 export const createQuestionWithVectorService = async ({
   title,
   content,
