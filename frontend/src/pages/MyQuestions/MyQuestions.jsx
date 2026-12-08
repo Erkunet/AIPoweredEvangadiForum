@@ -74,8 +74,10 @@ function formatRelativeTime(dateInput) {
     return String(dateInput);
   }
 
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "Just now";
+  const diffSeconds = Math.floor((date.getTime() - Date.now()) / 1000);
+  const absSeconds = Math.abs(diffSeconds);
+
+  if (absSeconds < 60) return "Just now";
 
   const formatter = new Intl.RelativeTimeFormat("en", {
     numeric: "auto",
@@ -91,8 +93,11 @@ function formatRelativeTime(dateInput) {
   ];
 
   for (const unit of units) {
-    if (Math.abs(seconds) >= unit.seconds) {
-      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
+    if (absSeconds >= unit.seconds) {
+      return formatter.format(
+        Math.round(diffSeconds / unit.seconds),
+        unit.name,
+      );
     }
   }
 
