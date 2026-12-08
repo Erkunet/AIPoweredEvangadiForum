@@ -1,0 +1,157 @@
+/* ==========================================
+   PROFILE SETTINGS PAGE
+========================================== */
+
+.page {
+  display: grid;
+  gap: 20px;
+  color: var(--text-primary);
+}
+
+/* ==========================================
+   PROFILE PANEL
+========================================== */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  min-width: 0;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+/* ==========================================
+   DESCRIPTION
+========================================== */
+
+.muted {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ==========================================
+   FORM
+========================================== */
+
+.form {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+/* ==========================================
+   INPUT FIELDS
+========================================== */
+
+.page input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  min-width: 0;
+}
+
+.page input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.page input[readonly] {
+  background: var(--surface-container-low);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.page button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 9px 14px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text-primary);
+}
+
+.page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.page .primary {
+  background: var(--primary-dark);
+  color: white;
+  border-color: var(--primary-dark);
+}
+
+.page .primary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+/* ==========================================
+   ERROR MESSAGE
+========================================== */
+
+.error {
+  color: #991b1b;
+  background: var(--error-light);
+  padding: 12px;
+  border-radius: var(--radius-md);
+}
+
+/* ==========================================
+   SUCCESS MESSAGE
+========================================== */
+
+.success {
+  color: #065f46;
+  background: var(--success-light);
+  padding: 12px;
+  border-radius: var(--radius-md);
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 600px) {
+  .page {
+    gap: 16px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+
+  .page .primary {
+    width: 100%;
+  }
+}
