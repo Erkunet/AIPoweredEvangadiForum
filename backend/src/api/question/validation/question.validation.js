@@ -1,6 +1,7 @@
 import { body, query, param } from "express-validator";
 import { validationErrorHandler } from "../../../middleware/validation-handler.js";
 
+// T-09: Create Question Validation  //ERKU
 export const createQuestionValidation = [
   body("title")
     .isString()
@@ -27,7 +28,7 @@ export const createQuestionValidation = [
   validationErrorHandler,
 ];
 
-//T-10 Get question validation
+//T-10 LIST question validation  //YOHANNES
 export const getQuestionsValidation = [
   query("search")
     .optional()
@@ -44,6 +45,7 @@ export const getQuestionsValidation = [
   validationErrorHandler,
 ];
 
+//GENERAT AI DRAFT VALIDATION  //HABIBA
 export const generateQuestionDraftCoachValidation = [
   body("title")
     .optional()
@@ -66,7 +68,7 @@ export const generateQuestionDraftCoachValidation = [
   validationErrorHandler,
 ];
 
-// T-11: Semantic Search Questions Validation
+// T-11: Semantic Search Questions Validation  //NIGUSU
 export const searchQuestionsSemanticValidation = [
   query("query")
     .isString()
@@ -92,7 +94,7 @@ export const searchQuestionsSemanticValidation = [
   validationErrorHandler,
 ];
 
-// T-11: Find Similar Questions Validation
+// T-11: Find Similar Questions Validation   //NIGUSU
 export const getSimilarQuestionsValidation = [
   param("questionHash")
     .matches(/^[a-fA-F0-9]{16}$/)
@@ -112,7 +114,7 @@ export const getSimilarQuestionsValidation = [
 ];
 
 
-// T-10: get single Question Validation
+// T-10: get single Question Validation  //BERHANU
 export const getSingleQuestionValidation = [
   param("questionHash")
     .matches(/^[a-f0-9]{16}$/)
@@ -123,7 +125,7 @@ export const getSingleQuestionValidation = [
   validationErrorHandler,
 ];
 
-//T-18
+//T-18 AI ANSWER FIT EVALUATION //KALEB
 export const assessAnswerAgainstQuestionValidation = [
   param("questionHash")
     .matches(/^[a-fA-F0-9]{16}$/)

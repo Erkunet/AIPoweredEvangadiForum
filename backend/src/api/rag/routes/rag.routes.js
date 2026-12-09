@@ -18,7 +18,7 @@ import {
 
 const router = express.Router();
 
-// T-22: Upload and process a PDF document
+// T-22: Upload and process a PDF document //   KALEB
 router.post(
   "/documents",
   authenticateUser,
@@ -26,10 +26,10 @@ router.post(
   createDocumentController,
 );
 
-// T-24: List all documents belonging to the logged-in user
+// T-24: List all documents belonging to the logged-in user // NIGUSU
 router.get("/documents", authenticateUser, listDocumentsController);
 
-// Get document metadata
+// Get document metadata    // BIRHAN
 router.get(
   "/documents/:documentId",
   authenticateUser,
@@ -37,7 +37,7 @@ router.get(
   getDocumentMetaController,
 );
 
-// Stream the PDF file
+// Stream the PDF file   //HABIBA
 router.get(
   "/documents/:documentId/file",
   authenticateUser,
@@ -45,7 +45,7 @@ router.get(
   getDocumentFileController,
 );
 
-// T-23: Search inside a PDF document
+// T-23: Search inside a PDF document  //BERHANU
 router.get(
   "/documents/:documentId/search",
   authenticateUser,
@@ -53,7 +53,7 @@ router.get(
   searchInDocumentController,
 );
 
-// AI query grounded in the PDF document
+// AI query grounded in the PDF document    // ERKU
 router.post(
   "/documents/:documentId/query",
   authenticateUser,
@@ -61,7 +61,7 @@ router.post(
   queryDocumentController,
 );
 
-// Delete a RAG document
+// Delete a RAG document    //YOHANNES
 router.delete(
   "/documents/:documentId",
   authenticateUser,
@@ -69,7 +69,3 @@ router.delete(
   deleteDocumentController,
 );
 export default router;
-
-
-
-

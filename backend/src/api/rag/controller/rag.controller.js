@@ -9,7 +9,7 @@ import {
   deleteDocumentService,
 } from "../service/rag.service.js";
 
-// T-22: Upload PDF document
+// T-22: Upload PDF document   //KALEB
 export const createDocumentController = async (req, res) => {
   const result = await createDocumentFromUploadService({
     file: req.file,
@@ -23,7 +23,7 @@ export const createDocumentController = async (req, res) => {
   });
 };
 
-// T-23: Search inside uploaded PDF
+// T-23: Search inside uploaded PDF   //BIRHANU
 
 export const searchInDocumentController = async (req, res) => {
   const result = await searchInDocumentService({
@@ -40,8 +40,7 @@ export const searchInDocumentController = async (req, res) => {
   });
 };
 
-// T-23
-// AI query grounded in an uploaded PDF document
+// T-23 AI query grounded in an uploaded PDF document   //ERKU
 export const queryDocumentController = async (req, res) => {
   const result = await queryDocumentService({
     documentId: Number(req.params.documentId),
@@ -57,7 +56,7 @@ export const queryDocumentController = async (req, res) => {
 };
 
 
-// T-24: Get RAG document metadata
+// T-24: Get RAG document metadata   //BIRHAN
 export const getDocumentMetaController = async (req, res) => {
   const result = await getDocumentMetaService({
     documentId: Number(req.params.documentId),
@@ -71,7 +70,7 @@ export const getDocumentMetaController = async (req, res) => {
   });
 };
 
-// T-24: Stream an uploaded PDF document
+// T-24: Stream an uploaded PDF document    //HABIBA
 export const getDocumentFileController = async (req, res) => {
   // 1. Verify document ownership and get metadata
   const document = await assertOwnedDocument({
@@ -89,7 +88,7 @@ export const getDocumentFileController = async (req, res) => {
   res.sendFile(filePath);
 };
 
-// T-24: List all documents uploaded by the authenticated user
+// T-24: List all documents uploaded by the authenticated user   //NIGUSU
 export const listDocumentsController = async (req, res, next) => {
   try {
     const result = await listDocumentsForUserService({
@@ -107,7 +106,7 @@ export const listDocumentsController = async (req, res, next) => {
 };
 
 
-// T-24: Delete one RAG document and its associated chunks and vectors
+// T-24: Delete one RAG document and its associated chunks and vectors    //YOHANNES
 export const deleteDocumentController = async (req, res) => {
   const result = await deleteDocumentService({
     documentId: Number(req.params.documentId),

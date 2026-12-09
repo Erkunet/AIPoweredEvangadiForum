@@ -24,7 +24,7 @@ import {
 
 const router = express.Router();
 
-// T-09: Create Question & Auto-Embed
+// T-09: Create Question & Auto-Embed  //ERKU
 router.post(
   '/',
   authenticateUser,
@@ -32,6 +32,7 @@ router.post(
   createQuestionController
 );
 
+// T-17 AI QUESTION DRAFT COACH  //HABIBA
 router.post(
   "/draft-coach",
   authenticateUser,
@@ -39,8 +40,7 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
-
-// T-11: Semantic Search Questions
+// T-11: Semantic Search Questions  //NIGUSU
 router.get(
   "/search",
   authenticateUser,
@@ -48,28 +48,28 @@ router.get(
   searchQuestionsSemanticController
 );
 
-// T-11: Find Similar Questions
+// T-11: Find Similar Questions  //NIGUSU 
 router.get(
   "/:questionHash/similar",
   authenticateUser,
   getSimilarQuestionsValidation,
   getSimilarQuestionsController
 );
-// T-10: Get Questions
+// T-10: Get(LIST QUESTIONS  //YOHANNES
 router.get(
   "/",
   authenticateUser,
   getQuestionsValidation,
   getQuestionsController
 );
-//T-18
+//T-18 AI ANSWER FIT EVALUATION  //KALEB
 router.post(
   "/:questionHash/answer-fit",
   authenticateUser,
   assessAnswerAgainstQuestionValidation,
   assessAnswerAgainstQuestionController,
 );
-//T-10 get single question
+//T-10 get single question //BERHANU
 router.get(
   "/:questionHash",
   authenticateUser,

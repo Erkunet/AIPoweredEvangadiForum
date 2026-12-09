@@ -3,6 +3,7 @@ import { safeExecute } from "../../../../db/config.js";
 import { NotFoundError } from "../../../utils/errors/index.js";
 import { ServiceUnavailableError } from "../../../utils/errors/index.js";
 
+//AI QUESTION DRAFT COACH SERVICE  //HABIBA
 export const generateQuestionDraftCoachService = async ({ title, content }) => {
   try {
     // Check whether the Gemini API key exists
@@ -99,7 +100,7 @@ Give practical suggestions that help the user improve their draft.
   }
 };
 
-
+//AI ANSWER FIT EVALUATION SERVICE  //KALEB
 
 export const assessAnswerAgainstQuestionService = async ({
   questionHash,

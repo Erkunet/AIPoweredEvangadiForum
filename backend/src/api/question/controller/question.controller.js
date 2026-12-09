@@ -8,7 +8,8 @@ import { getQuestionsService } from "../service/question.service.js";
 import { searchQuestionsSemanticService } from "../service/question.service.js";
 import { getSimilarQuestionsService } from "../service/question.service.js";
 import { getSingleQuestionService } from "../service/question.service.js";
-//T-09 creat question
+
+//T-09 creat question // ERKU
 export const createQuestionController = async (req, res, next) => {
   try {
     // Extract title and content from the request body
@@ -35,7 +36,7 @@ export const createQuestionController = async (req, res, next) => {
   }
 };
 
-// T-10: Get Questions Controller
+// T-10: LIST Questions Controller  // YOHANNES
 export const getQuestionsController = async (req, res, next) => {
   try {
     const { search, mine } = req.query;
@@ -58,6 +59,7 @@ export const getQuestionsController = async (req, res, next) => {
   }
 };
 
+// T-17 AI DRAFT CONTROLLER  //HABIBA 
 export const generateQuestionDraftCoachController = async (req, res, next) => {
   try {
     // 1. Extract title and content from the request
@@ -82,7 +84,7 @@ export const generateQuestionDraftCoachController = async (req, res, next) => {
   }
 };
 
-// T-11: Semantic Search Questions Controller
+// T-11: Semantic Search Questions Controller  // NIGUSU
 export const searchQuestionsSemanticController = async (req, res, next) => {
   try {
     const { query, k, threshold } = req.query;
@@ -107,7 +109,7 @@ export const searchQuestionsSemanticController = async (req, res, next) => {
   }
 };
 
-// T-11: Find Similar Questions Controller
+// T-11: Find Similar Questions Controller  //NIGUSU
 export const getSimilarQuestionsController = async (req, res, next) => {
   try {
     const { questionHash } = req.params;
@@ -134,7 +136,7 @@ export const getSimilarQuestionsController = async (req, res, next) => {
 };
 
 
-// T-10: get single Question Controller
+// T-10: get single Question Controller  //BERHANU
 export const getSingleQuestionController = async (req, res, next) => {
   try {
     const { questionHash } = req.params;
@@ -153,7 +155,7 @@ export const getSingleQuestionController = async (req, res, next) => {
   }
 };
 
-//T-18
+//T-18 AI ANSWER FIT  EVALUATION  // KALEB
 
 export const assessAnswerAgainstQuestionController = async (req, res, next) => {
   try {

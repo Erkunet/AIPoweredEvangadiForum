@@ -50,7 +50,7 @@ const generateChunkEmbedding = async (chunkText) => {
   return embedding;
 };
 
-// T-22: Upload and process a PDF document
+// T-22: Upload and process a PDF document   // KALEB
 export const createDocumentFromUploadService = async ({ file, userId }) => {
   if (!file) {
     throw new Error("Please upload a PDF file.");
@@ -163,7 +163,7 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
   }
 };
 
-// Calculate cosine similarity between two embeddings
+// Calculate cosine similarity between two embeddings FUNCTION
 const calculateCosineSimilarity = (vectorA, vectorB) => {
   let dotProduct = 0;
   let magnitudeA = 0;
@@ -183,8 +183,7 @@ const calculateCosineSimilarity = (vectorA, vectorB) => {
 };
 
 
-
-// T-23: Search inside one uploaded PDF document
+// T-23: Search inside one uploaded PDF document  //BIRHANU
 export const searchInDocumentService = async ({
   documentId,
   userId,
@@ -284,10 +283,8 @@ export const searchInDocumentService = async ({
   };
 };
 
-
-
 ///T-23
-// AI query grounded in one uploaded PDF document
+// AI query grounded in one uploaded PDF document   //ERKU
 export const queryDocumentService = async ({ documentId, userId, query }) => {
   // 1. Check whether the document belongs to this user
   const documents = await safeExecute(
@@ -422,7 +419,7 @@ ${context}
 };
 
 
-// T-24: Get metadata of one uploaded PDF document
+// T-24: Get metadata of one uploaded PDF document     //BIRHAN
 export const getDocumentMetaService = async ({ documentId, userId }) => {
   // 1. Find the document belonging to this user
   const documents = await safeExecute(
@@ -452,9 +449,7 @@ export const getDocumentMetaService = async ({ documentId, userId }) => {
 };
 
 
-
-
-//T-24 Check document ownership and return its metadata
+//T-24 Check document ownership and return its metadata  //HABIBA
 export const assertOwnedDocument = async ({ documentId, userId }) => {
   const documents = await safeExecute(
     `SELECT *
@@ -470,7 +465,7 @@ export const assertOwnedDocument = async ({ documentId, userId }) => {
   return documents[0];
 };
 
-// T-24: List all RAG documents uploaded by the authenticated user
+// T-24: List all RAG documents uploaded by the authenticated user   //NIGUSU
 export const listDocumentsForUserService = async ({ userId }) => {
   const documents = await safeExecute(
     `SELECT
@@ -492,8 +487,7 @@ export const listDocumentsForUserService = async ({ userId }) => {
 };
 
 
-
-//T-24: Delete one RAG document and its associated chunks and vectors
+//T-24: Delete one RAG document and its associated chunks and vectors   //YOHANNES
 export const deleteDocumentService = async ({ documentId, userId }) => {
   // 1. Verify that the document belongs to this user
   const document = await assertOwnedDocument({

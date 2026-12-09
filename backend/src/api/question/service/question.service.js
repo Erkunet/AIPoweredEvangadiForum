@@ -82,7 +82,7 @@ export const createQuestionWithVectorService = async ({
   };
 };
 
-// T-10: Get Questions Service
+// T-10: Get Questions Service  //YOHANNES
 export const getQuestionsService = async ({ search, mine, userId }) => {
   let sql = `
     SELECT
@@ -166,7 +166,7 @@ export const getQuestionsService = async ({ search, mine, userId }) => {
   };
 };
 
-// T-11: Calculate Cosine Similarity
+// T-11: Calculate Cosine Similarity  FUNCTION
 const calculateCosineSimilarity = (vectorA, vectorB) => {
   if (!Array.isArray(vectorA) || !Array.isArray(vectorB)) {
     return 0;
@@ -195,7 +195,7 @@ const calculateCosineSimilarity = (vectorA, vectorB) => {
   return dotProduct / denominator;
 };
 
-// T-11: Semantic Search Questions Service
+// T-11: Semantic Search Questions Service  //NIGUSU
 export const searchQuestionsSemanticService = async ({
   query,
   k = 5,
@@ -346,7 +346,7 @@ export const searchQuestionsSemanticService = async ({
   };
 };
 
-// T-11: Find Similar Questions Service
+// T-11: Find Similar Questions Service   //NIGUSU
 export const getSimilarQuestionsService = async ({
   questionHash,
   k = 5,
@@ -500,7 +500,7 @@ export const getSimilarQuestionsService = async ({
   };
 };
 
-//T-10 get single question service
+//T-10 get single question service  //BERHANU
 export const getSingleQuestionService = async (questionHash) => {
   // 1. Fetch the question and its author
   const questionRows = await safeExecute(

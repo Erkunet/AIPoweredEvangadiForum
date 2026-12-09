@@ -42,16 +42,16 @@ import Auth from './pages/Auth/Auth';
 import Dashboard from './pages/Dashboard/Dashboard';
 
 import MyQuestions
-  from './pages/My-questions/MyQuestions';
+  from './pages/MyQuestions/MyQuestions.jsx';
 
 import PostQuestion
-  from './pages/Post-question/PostQuestion';
+  from './pages/PostQuestion/PostQuestion.jsx';
 
 import QuestionDetail
-  from './pages/Question-detail/QuestionDetail';
+  from './pages/QuestionDetail/QuestionDetail.jsx';
 
 import RagDocuments
-  from './pages/Rag-documents/RagDocuments';
+  from './pages/RagDocuments/RagDocuments';
 
 /* ==========================================
    MANAGEMENT PAGES
