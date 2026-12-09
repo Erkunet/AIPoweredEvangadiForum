@@ -3,77 +3,231 @@
  * Add new `<Route>` entries here, then wire navigation in `Sidebar.jsx` and
  * `Layout.jsx` (`getTitle` / `getSubtitle`) so the shell stays in sync.
  */
-import React from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
-import Layout from "./components/Layout/Layout";
-import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
-import Auth from "./pages/Auth/Auth";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Landing from "./pages/Landing/Landing";
-import PostQuestion from "./pages/PostQuestion/PostQuestion";
-import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
-import MyQuestions from "./pages/MyQuestions/MyQuestions";
-import RagDocuments from "./pages/RagDocuments/RagDocuments";
+import React from 'react';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
+
+/* ==========================================
+   AUTHENTICATION CONTEXT
+========================================== */
+import { AuthProvider } from './contexts/AuthContext';
+/* ==========================================
+   NEW - NOTIFICATION CONTEXT
+========================================== */
+import {
+  NotificationProvider,
+} from './contexts/NotificationContext';
+
+/* ==========================================
+   LAYOUT AND ROUTE PROTECTION
+========================================== */
+
+import Layout from './components/Layout/Layout';
+
+import ProtectedRoute
+  from './components/ProtectedRoute/ProtectedRoute';
+
+/* ==========================================
+   EXISTING PAGES
+========================================== */
+
+import Landing from './pages/Landing/Landing';
+
+import Auth from './pages/Auth/Auth';
+
+import Dashboard from './pages/Dashboard/Dashboard';
+
+import MyQuestions
+  from './pages/My-questions/MyQuestions';
+
+import PostQuestion
+  from './pages/Post-question/PostQuestion';
+
+import QuestionDetail
+  from './pages/Question-detail/QuestionDetail';
+
+import RagDocuments
+  from './pages/Rag-documents/RagDocuments';
+
+/* ==========================================
+   MANAGEMENT PAGES
+========================================== */
+
+import Users from './pages/Users/Users';
+
+import Roles from './pages/roles/Roles';
+
+import Reports from './pages/Reports/Reports';
+
+import ProfileSettings
+  from './pages/Profile-settings/ProfileSettings';
+
+/* ==========================================
+   APPLICATION
+========================================== */
 
 function App() {
   return (
+
     <BrowserRouter>
+
       <AuthProvider>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/auth" element={<Auth />} />
 
-          {/* Protected routes with Layout */}
-          <Route element={<Layout />}>
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/questions/ask"
-              element={
-                <ProtectedRoute>
-                  <PostQuestion />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/my-questions"
-              element={
-                <ProtectedRoute>
-                  <MyQuestions />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/questions/:questionHash"
-              element={
-                <ProtectedRoute>
-                  <QuestionDetail />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/rag-documents"
-              element={
-                <ProtectedRoute>
-                  <RagDocuments/>
-                </ProtectedRoute>
-              }
-            />
-          </Route>
+        <NotificationProvider>
 
-          {/* Catch-all redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          <Routes>
+
+            {/* =================================
+                PUBLIC ROUTES
+            ================================= */}
+
+            <Route
+              path='/'
+              element={<Landing />}
+            />
+
+            <Route
+              path='/auth'
+              element={<Auth />}
+            />
+
+
+            {/* =================================
+                AUTHENTICATED LAYOUT
+            ================================= */}
+
+            <Route
+              element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+
+              {/* HOME */}
+
+              <Route
+                path='/dashboard'
+                element={<Dashboard />}
+              />
+
+
+              {/* =================================
+                  MANAGE SYSTEM USERS
+                  ADMIN ONLY
+              ================================= */}
+
+              <Route
+                path='/manage-system-users/users'
+                element={
+                  <ProtectedRoute roles={['admin']}>
+                    <Users />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* MANAGE ROLES */}
+
+              <Route
+                path='/manage-system-users/roles'
+                element={
+                  <ProtectedRoute roles={['admin']}>
+                    <Roles />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* =================================
+                  REPORTS AND STATISTICS
+                  ADMIN ONLY
+              ================================= */}
+
+              <Route
+                path='/reports'
+                element={
+                  <ProtectedRoute roles={['admin']}>
+                    <Reports />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* =================================
+                  YOUR TOPICS
+              ================================= */}
+
+              <Route
+                path='/my-questions'
+                element={<MyQuestions />}
+              />
+
+
+              {/* =================================
+                  POST QUESTION
+              ================================= */}
+
+              <Route
+                path='/questions/ask'
+                element={<PostQuestion />}
+              />
+
+
+              {/* =================================
+                  QUESTION DETAILS
+              ================================= */}
+
+              <Route
+                path='/questions/:questionHash'
+                element={<QuestionDetail />}
+              />
+
+
+              {/* =================================
+                  KNOWLEDGE BASE
+              ================================= */}
+
+              <Route
+                path='/rag-documents'
+                element={<RagDocuments />}
+              />
+
+
+              {/* =================================
+                  PROFILE SETTINGS
+                  ALL ACTIVE ROLES
+              ================================= */}
+
+              <Route
+                path='/profile-settings'
+                element={<ProfileSettings />}
+              />
+
+            </Route>
+
+
+            {/* =================================
+                CATCH-ALL ROUTE
+            ================================= */}
+
+            <Route
+              path='*'
+              element={<Navigate to='/' replace />}
+            />
+
+          </Routes>
+
+        </NotificationProvider>
+
       </AuthProvider>
+
     </BrowserRouter>
+
   );
 }
 
