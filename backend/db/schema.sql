@@ -132,3 +132,31 @@ CREATE TABLE `document_chunk_vectors` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+
+--    T-25 table additional features bookmark //ERKU
+
+CREATE TABLE bookmarks (
+    bookmark_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    user_id INT NOT NULL,
+
+    question_id INT NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (question_id)
+        REFERENCES questions(question_id)
+        ON DELETE CASCADE,
+
+    UNIQUE KEY unique_user_question (user_id, question_id),
+
+    INDEX idx_bookmarks_user_id (user_id)
+
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;

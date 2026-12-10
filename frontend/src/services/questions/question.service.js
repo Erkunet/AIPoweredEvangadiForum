@@ -87,3 +87,38 @@ export const getSimilarQuestions = async (questionHash, params = {}) => {
   });
   return response.data;
 };
+
+
+
+/** T-25: Update Question Service  //ERKU
+ * Update an existing question.
+ * Endpoint: PUT /api/questions/:questionHash
+ */
+export const updateQuestion = async (
+  questionHash,
+  { title, content },
+) => {
+  const response = await api.put(
+    `/api/questions/${questionHash}`,
+    {
+      title,
+      content,
+    },
+  );
+
+  return response.data;
+};
+
+
+
+/**
+ * T-26: Delete an existing question.
+ * Endpoint: DELETE /api/questions/:questionHash
+ */
+export const deleteQuestion = async (questionHash) => {
+  const response = await api.delete(
+    `/api/questions/${questionHash}`,
+  );
+
+  return response.data;
+};

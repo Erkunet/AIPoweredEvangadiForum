@@ -10,6 +10,8 @@ import {
   getSimilarQuestionsController,
   getSingleQuestionController,
   assessAnswerAgainstQuestionController,
+  updateQuestionController, //new
+  deleteQuestionController, // NEW
 } from "../controller/question.controller.js";
 
 import {
@@ -20,6 +22,7 @@ import {
   getSimilarQuestionsValidation,
   getSingleQuestionValidation,
   assessAnswerAgainstQuestionValidation,
+  updateQuestionValidation,
 } from "../validation/question.validation.js";
 
 const router = express.Router();
@@ -76,6 +79,22 @@ router.get(
   getSingleQuestionValidation,
   getSingleQuestionController,
 );
+
+// T-25: Update Question  //ERKU
+router.put(
+  "/:questionHash",
+  authenticateUser,
+  updateQuestionValidation,
+  updateQuestionController,
+);
+
+// T-26: Delete Question    //ERKU
+router.delete(
+  "/:questionHash",
+  authenticateUser,
+  deleteQuestionController,
+);
+
 export default router;
 
 

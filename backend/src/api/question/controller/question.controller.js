@@ -8,7 +8,8 @@ import { getQuestionsService } from "../service/question.service.js";
 import { searchQuestionsSemanticService } from "../service/question.service.js";
 import { getSimilarQuestionsService } from "../service/question.service.js";
 import { getSingleQuestionService } from "../service/question.service.js";
-
+import { updateQuestionService } from "../service/question.service.js";
+import { deleteQuestionService } from "../service/question.service.js";
 //T-09 creat question // ERKU
 export const createQuestionController = async (req, res, next) => {
   try {
@@ -170,6 +171,56 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Answer fit assessed",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// T-25: Update Question Controller   //ADDITIONAL FEATURES BY ERKU
+export const updateQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { title, content } = req.body;
+    const userId = req.user.id;
+
+    const result = await updateQuestionService({
+      questionHash,
+      title,
+      content,
+      userId,
+    });
+
+    return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Question updated successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+ // T-26: Delete Question Controller   //ADDITIONAL FEATURES BY ERKU
+export const deleteQuestionController = async (req, res, next) => {
+  try {
+    // 1. Get question hash from URL parameters
+    const { questionHash } = req.params;
+
+    // 2. Get logged-in user's ID
+    const userId = req.user.id;
+
+    // 3. Call delete question service
+    const result = await deleteQuestionService({
+      questionHash,
+      userId,
+    });
+
+    // 4. Send successful response
+    return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Question deleted successfully.",
       data: result,
     });
   } catch (error) {

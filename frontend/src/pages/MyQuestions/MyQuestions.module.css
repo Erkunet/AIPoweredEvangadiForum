@@ -298,3 +298,297 @@
     -webkit-box-orient: vertical;
   }
 }
+
+/* T-25
+/* Edit Question */
+/* .editBtn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  color: #ea580c;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editBtn:hover {
+  background-color: #ffedd5;
+}
+
+.editForm {
+  width: 100%;
+  margin-top: 14px;
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.editInput,
+.editTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.84rem;
+  color: #0f172a;
+  outline: none;
+}
+
+.editInput:focus,
+.editTextarea:focus {
+  border-color: #f97316;
+}
+
+.editTextarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.saveEditBtn,
+.cancelEditBtn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveEditBtn {
+  border: 1px solid #ea580c;
+  background-color: #f97316;
+  color: #ffffff;
+}
+
+.saveEditBtn:hover {
+  background-color: #ea580c;
+}
+
+.cancelEditBtn {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #475569;
+}
+
+.cancelEditBtn:hover {
+  background-color: #f1f5f9;
+}
+
+.editError {
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.78rem;
+}
+
+.questionLink {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .questionLink {
+    gap: 10px;
+  }
+}  */
+
+
+/* Edit Question */
+.editBtn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  color: #ea580c;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editBtn:hover {
+  background-color: #ffedd5;
+}
+
+.editForm {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.editInput,
+.editTextarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.84rem;
+  color: #0f172a;
+  outline: none;
+}
+
+.editInput:focus,
+.editTextarea:focus {
+  border-color: #f97316;
+}
+
+.editTextarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.saveEditBtn,
+.cancelEditBtn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveEditBtn {
+  border: 1px solid #ea580c;
+  background-color: #f97316;
+  color: #ffffff;
+}
+
+.saveEditBtn:hover {
+  background-color: #ea580c;
+}
+
+.cancelEditBtn {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #475569;
+}
+
+.cancelEditBtn:hover {
+  background-color: #f1f5f9;
+}
+
+.editError {
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.78rem;
+}
+
+.questionLink {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .questionLink {
+    gap: 10px;
+  }
+}
+
+
+
+
+.questionRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px 18px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #cbd5e1;
+  border-radius: 8px;
+  color: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.questionRow:hover {
+  background-color: #fffaf5;
+  border-color: #fdba74;
+  border-left-color: #f97316;
+}
+
+
+.editBtn {
+  align-self: flex-end; /* flex-start */
+  width: fit-content;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  color: #ea580c;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* .editForm {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+} */

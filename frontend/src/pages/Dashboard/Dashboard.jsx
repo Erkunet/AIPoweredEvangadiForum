@@ -1,6 +1,6 @@
 /**
  * Dashboard: default home after login; question list, quick actions, URL-driven search.
- * Data: `question.service.js` (`getQuestions`, `searchQuestionsSemantic`).
+ * Data: question.service.js (getQuestions, searchQuestionsSemantic).
  */
 
 import { useEffect, useState, useMemo } from "react";
@@ -12,21 +12,35 @@ import {
   MessageSquare,
   Clock,
   User,
+  Bookmark,
 } from "lucide-react";
+
 import { useAuth } from "../../contexts/AuthContext";
+
 import {
   getQuestions,
   searchQuestionsSemantic,
+  deleteQuestion,
 } from "../../services/questions/question.service.js";
+
+import {
+  addBookmark,
+  removeBookmark,
+  getUserBookmarks,
+} from "../../services/bookmark/bookmark.service.js";
+
 import styles from "./Dashboard.module.css";
 
 function getInitials(nameOrEmail = "") {
   const cleaned = String(nameOrEmail || "").trim();
   if (!cleaned) return "EF";
+
   const parts = cleaned.split(/\s+/);
+
   if (parts.length >= 2) {
     return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
   }
+
   return cleaned.slice(0, 2).toUpperCase();
 }
 
@@ -39,29 +53,32 @@ function getAvatarColor(seed = "") {
     "#f97316",
     "#a855f7",
   ];
+
   let hash = 0;
   const str = String(seed || "user");
+
   for (let i = 0; i < str.length; i += 1) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);
   }
+
   return palette[Math.abs(hash) % palette.length];
 }
 
 function formatRelativeTime(dateInput) {
   if (!dateInput) return "Recently";
 
-  const raw = String(dateInput).trim();
-  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
-    ? raw.replace(" ", "T") + "Z"
-    : raw;
+  const date = new Date(dateInput);
 
-  const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return String(dateInput);
 
-  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (Math.abs(diffSeconds) < 60) return "Just now";
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
 
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  if (seconds < 60) return "Just now";
+
+  const formatter = new Intl.RelativeTimeFormat("en", {
+    numeric: "auto",
+  });
+
   const units = [
     { name: "year", seconds: 31536000 },
     { name: "month", seconds: 2592000 },
@@ -72,9 +89,8 @@ function formatRelativeTime(dateInput) {
   ];
 
   for (const unit of units) {
-    if (Math.abs(diffSeconds) >= unit.seconds) {
-      const signedValue = -Math.round(diffSeconds / unit.seconds);
-      return formatter.format(signedValue, unit.name);
+    if (Math.abs(seconds) >= unit.seconds) {
+      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
     }
   }
 
@@ -108,9 +124,11 @@ const getQuestionsFromResponse = (response) => {
   if (Array.isArray(result?.results)) return result.results;
   if (Array.isArray(result?.matches)) return result.matches;
   if (Array.isArray(result?.data)) return result.data;
+
   if (Array.isArray(result?.data?.questions)) {
     return result.data.questions;
   }
+
   if (Array.isArray(result?.data?.results)) {
     return result.data.results;
   }
@@ -132,6 +150,18 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
 
+  // Bookmark states
+  const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState(new Set());
+
+  const [bookmarkLoadingIds, setBookmarkLoadingIds] = useState(new Set());
+
+  const [bookmarkError, setBookmarkError] = useState("");
+
+  // Delete question states
+  const [deletingQuestionHash, setDeletingQuestionHash] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Load questions
   useEffect(() => {
     let isMounted = true;
 
@@ -141,6 +171,7 @@ export default function Dashboard() {
 
       try {
         let result;
+
         if (semanticQuery) {
           result = await searchQuestionsSemantic(semanticQuery);
         } else if (urlQuery) {
@@ -155,6 +186,7 @@ export default function Dashboard() {
       } catch (err) {
         if (isMounted) {
           setQuestions([]);
+
           setError(
             err?.response?.data?.message ||
               err?.response?.data?.msg ||
@@ -176,6 +208,39 @@ export default function Dashboard() {
     };
   }, [urlQuery, semanticQuery]);
 
+  // Load the user's existing bookmarks
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadBookmarks() {
+      try {
+        const response = await getUserBookmarks();
+
+        const savedBookmarks = Array.isArray(response?.data)
+          ? response.data
+          : [];
+
+        if (isMounted) {
+          setBookmarkedQuestionIds(
+            new Set(savedBookmarks.map((item) => String(item.question_id))),
+          );
+        }
+      } catch (err) {
+        if (isMounted) {
+          setBookmarkError(
+            err?.response?.data?.message || "Unable to load your bookmarks.",
+          );
+        }
+      }
+    }
+
+    loadBookmarks();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const firstName =
     user?.firstName?.trim() ||
     user?.first_name?.trim() ||
@@ -196,13 +261,17 @@ export default function Dashboard() {
       item?.answersCount ??
       item?.answer_count ??
       0;
+
     const count = Number(raw);
+
     return Number.isNaN(count) ? 0 : count;
   };
 
   const isOwnedByCurrentUser = (item) => {
     if (item?.is_yours || item?.isMine || item?.mine) return true;
+
     if (currentUserId == null) return false;
+
     const ownerId =
       item?.user_id ??
       item?.userId ??
@@ -211,7 +280,9 @@ export default function Dashboard() {
       item?.author?.userId ??
       item?.author?.id ??
       null;
+
     if (ownerId == null) return false;
+
     return String(ownerId) === String(currentUserId);
   };
 
@@ -224,6 +295,7 @@ export default function Dashboard() {
     if (sortOrder === "oldest") {
       return [...base].reverse();
     }
+
     return base;
   }, [questions, filterParam, sortOrder, currentUserId]);
 
@@ -235,12 +307,19 @@ export default function Dashboard() {
 
     for (const item of questions) {
       const count = getReplyCount(item);
+
       totalReplies += count;
+
       if (count === 0) unanswered += 1;
       if (isOwnedByCurrentUser(item)) yours += 1;
     }
 
-    return { totalQuestions, totalReplies, unanswered, yours };
+    return {
+      totalQuestions,
+      totalReplies,
+      unanswered,
+      yours,
+    };
   }, [questions, currentUserId]);
 
   const openQuestion = (item) => {
@@ -252,17 +331,111 @@ export default function Dashboard() {
       item?.id;
 
     if (!questionHash) return;
+
     navigate(`/questions/${questionHash}`);
+  };
+
+  // Add or remove a bookmark
+  const handleToggleBookmark = async (e, questionId) => {
+    e.stopPropagation();
+
+    if (!questionId) {
+      setBookmarkError("Question ID is missing.");
+      return;
+    }
+
+    const id = String(questionId);
+
+    if (bookmarkLoadingIds.has(id)) return;
+
+    const isBookmarked = bookmarkedQuestionIds.has(id);
+
+    setBookmarkLoadingIds((previous) => {
+      const updated = new Set(previous);
+      updated.add(id);
+      return updated;
+    });
+
+    setBookmarkError("");
+
+    try {
+      if (isBookmarked) {
+        await removeBookmark(questionId);
+
+        setBookmarkedQuestionIds((previous) => {
+          const updated = new Set(previous);
+          updated.delete(id);
+          return updated;
+        });
+      } else {
+        await addBookmark(Number(questionId));
+
+        setBookmarkedQuestionIds((previous) => {
+          const updated = new Set(previous);
+          updated.add(id);
+          return updated;
+        });
+      }
+    } catch (err) {
+      setBookmarkError(
+        err?.response?.data?.message ||
+          "Unable to update bookmark. Please try again.",
+      );
+    } finally {
+      setBookmarkLoadingIds((previous) => {
+        const updated = new Set(previous);
+        updated.delete(id);
+        return updated;
+      });
+    }
+  };
+
+  // T-26: Delete Question
+  const handleDeleteQuestion = async (e, questionHash) => {
+    e.stopPropagation();
+
+    if (!questionHash || deletingQuestionHash) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this question?",
+    );
+
+    if (!confirmed) return;
+
+    setDeletingQuestionHash(questionHash);
+    setDeleteError("");
+
+    try {
+      await deleteQuestion(questionHash);
+
+      // Remove the deleted question from the dashboard
+      setQuestions((previous) =>
+        previous.filter(
+          (question) =>
+            (question.questionHash || question.question_hash) !== questionHash,
+        ),
+      );
+    } catch (err) {
+      setDeleteError(
+        err?.response?.data?.message ||
+          "Unable to delete question. Please try again.",
+      );
+    } finally {
+      setDeletingQuestionHash(null);
+    }
   };
 
   const handleToggleYoursFilter = (e) => {
     e.preventDefault();
+
     const nextParams = new URLSearchParams(searchParams);
+
     if (filterParam === "yours") {
       nextParams.delete("filter");
     } else {
       nextParams.set("filter", "yours");
     }
+
     setSearchParams(nextParams);
   };
 
@@ -287,6 +460,7 @@ export default function Dashboard() {
             <div className={styles.actionIconBox}>
               <SquarePen size={18} />
             </div>
+
             <div>
               <h2 className={styles.actionTitle}>New question</h2>
               <p className={styles.actionDesc}>
@@ -305,6 +479,7 @@ export default function Dashboard() {
             <div className={styles.actionIconBox}>
               <Layers size={18} />
             </div>
+
             <div>
               <h2 className={styles.actionTitle}>Your topics</h2>
               <p className={styles.actionDesc}>
@@ -317,6 +492,7 @@ export default function Dashboard() {
             <div className={styles.actionIconBox}>
               <BookOpen size={18} />
             </div>
+
             <div>
               <h2 className={styles.actionTitle}>Knowledge base</h2>
               <p className={styles.actionDesc}>
@@ -390,6 +566,18 @@ export default function Dashboard() {
           </button>
         </header>
 
+        {bookmarkError && (
+          <p role="alert" style={{ color: "#dc2626", fontSize: "13px" }}>
+            {bookmarkError}
+          </p>
+        )}
+
+        {deleteError && (
+          <p role="alert" style={{ color: "#dc2626", fontSize: "13px" }}>
+            {deleteError}
+          </p>
+        )}
+
         {isLoading && (
           <div className={styles.stateContainer}>
             <div className={styles.spinner} aria-hidden="true" />
@@ -422,26 +610,44 @@ export default function Dashboard() {
             {visibleQuestions.map((question, index) => {
               const questionHash =
                 question.questionHash || question.question_hash;
+
               const isYours = isOwnedByCurrentUser(question);
+
               const authorName = getAuthorName(
                 question,
                 isYours ? firstName || "You" : "Learner",
               );
+
               const replyCount = getReplyCount(question);
+
               const replyText = `${replyCount} ${
                 replyCount === 1 ? "reply" : "replies"
               }`;
+
               const createdAt = question.createdAt || question.created_at;
+
               const excerpt = question.description || question.content || "";
+
+              // Use the real database question ID for bookmarks.
               const questionId =
-                question.id ??
-                question.questionId ??
                 question.question_id ??
-                index;
+                question.questionId ??
+                question.id ??
+                null;
+
+              const isBookmarked =
+                questionId !== null &&
+                bookmarkedQuestionIds.has(String(questionId));
+
+              const isBookmarkLoading =
+                questionId !== null &&
+                bookmarkLoadingIds.has(String(questionId));
+
+              const isDeleteLoading = deletingQuestionHash === questionHash;
 
               return (
                 <article
-                  key={questionHash || questionId}
+                  key={questionHash || questionId || index}
                   className={`${styles.questionItem} ${
                     isYours ? styles.questionItemMine : ""
                   }`}
@@ -457,7 +663,9 @@ export default function Dashboard() {
                 >
                   <div
                     className={styles.avatar}
-                    style={{ backgroundColor: getAvatarColor(authorName) }}
+                    style={{
+                      backgroundColor: getAvatarColor(authorName),
+                    }}
                     aria-hidden="true"
                   >
                     {getInitials(authorName)}
@@ -468,8 +676,55 @@ export default function Dashboard() {
                       <h3 className={styles.questionTitle}>
                         {question.title || "Untitled Question"}
                       </h3>
+
                       {isYours && (
                         <span className={styles.yoursTag}>YOURS</span>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={!questionId || isBookmarkLoading}
+                        onClick={(e) => handleToggleBookmark(e, questionId)}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        title={
+                          isBookmarked ? "Remove bookmark" : "Save bookmark"
+                        }
+                        aria-label={
+                          isBookmarked ? "Remove bookmark" : "Save bookmark"
+                        }
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          cursor: questionId ? "pointer" : "not-allowed",
+                          color: isBookmarked ? "#2563eb" : "#6b7280",
+                          padding: "5px",
+                          marginLeft: "auto",
+                        }}
+                      >
+                        <Bookmark
+                          size={19}
+                          fill={isBookmarked ? "currentColor" : "none"}
+                        />
+                      </button>
+
+                      {isYours && (
+                        <button
+                          type="button"
+                          disabled={isDeleteLoading || !questionHash}
+                          onClick={(e) => handleDeleteQuestion(e, questionHash)}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          title="Delete question"
+                          aria-label="Delete question"
+                          style={{
+                            border: "none",
+                            background: "transparent",
+                            cursor: isDeleteLoading ? "wait" : "pointer",
+                            color: "#dc2626",
+                            padding: "5px",
+                          }}
+                        >
+                          {isDeleteLoading ? "Deleting..." : "Delete"}
+                        </button>
                       )}
                     </div>
 

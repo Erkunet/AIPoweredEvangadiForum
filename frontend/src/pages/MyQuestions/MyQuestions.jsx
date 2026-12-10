@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquare, Clock, User, Plus } from "lucide-react";
 
-import { getQuestions } from "../../services/questions/question.service.js";
+import {
+  getQuestions,
+  updateQuestion,
+} from "../../services/questions/question.service.js";
+
 import styles from "./MyQuestions.module.css";
 
 function getQuestionsFromResponse(response) {
@@ -74,10 +78,8 @@ function formatRelativeTime(dateInput) {
     return String(dateInput);
   }
 
-  const diffSeconds = Math.floor((date.getTime() - Date.now()) / 1000);
-  const absSeconds = Math.abs(diffSeconds);
-
-  if (absSeconds < 60) return "Just now";
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "Just now";
 
   const formatter = new Intl.RelativeTimeFormat("en", {
     numeric: "auto",
@@ -93,11 +95,8 @@ function formatRelativeTime(dateInput) {
   ];
 
   for (const unit of units) {
-    if (absSeconds >= unit.seconds) {
-      return formatter.format(
-        Math.round(diffSeconds / unit.seconds),
-        unit.name,
-      );
+    if (Math.abs(seconds) >= unit.seconds) {
+      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
     }
   }
 
@@ -120,6 +119,13 @@ export default function MyQuestions() {
   const [myQuestions, setMyQuestions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // T-25: Question Editing states
+  const [editingHash, setEditingHash] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editError, setEditError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const loadMyQuestions = useCallback(async () => {
     setIsLoading(true);
@@ -144,6 +150,80 @@ export default function MyQuestions() {
   useEffect(() => {
     loadMyQuestions();
   }, [loadMyQuestions]);
+
+  // Open the editing form for one question
+  const handleEditClick = (question) => {
+    const questionHash = question?.questionHash ?? question?.question_hash;
+
+    setEditingHash(questionHash);
+    setEditTitle(question?.title || "");
+    setEditContent(question?.content || question?.description || "");
+    setEditError("");
+  };
+
+  // Close the editing form
+  const handleCancelEdit = () => {
+    setEditingHash(null);
+    setEditTitle("");
+    setEditContent("");
+    setEditError("");
+  };
+
+  // Save updated question
+  const handleSaveEdit = async (event, questionHash) => {
+    event.preventDefault();
+    setEditError("");
+
+    const trimmedTitle = editTitle.trim();
+    const trimmedContent = editContent.trim();
+
+    if (trimmedTitle.length < 5 || trimmedTitle.length > 255) {
+      setEditError("Title must be between 5 and 255 characters.");
+      return;
+    }
+
+    if (trimmedContent.length < 10) {
+      setEditError("Question content must be at least 10 characters.");
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await updateQuestion(questionHash, {
+        title: trimmedTitle,
+        content: trimmedContent,
+      });
+
+      // Update the question in the frontend list
+      setMyQuestions((previousQuestions) =>
+        previousQuestions.map((question) => {
+          const currentHash = question?.questionHash ?? question?.question_hash;
+
+          if (currentHash === questionHash) {
+            return {
+              ...question,
+              title: trimmedTitle,
+              content: trimmedContent,
+            };
+          }
+
+          return question;
+        }),
+      );
+
+      handleCancelEdit();
+    } catch (err) {
+      setEditError(
+        err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          "Failed to update question.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <main className={styles.pageWrapper}>
@@ -202,6 +282,7 @@ export default function MyQuestions() {
             {myQuestions.map((question, index) => {
               const questionHash =
                 question?.questionHash ?? question?.question_hash;
+
               const questionId =
                 question?.id ??
                 question?.questionId ??
@@ -211,60 +292,139 @@ export default function MyQuestions() {
               const authorName = getAuthorName(question);
               const replyCount = getReplyCount(question);
               const createdAt = question?.createdAt ?? question?.created_at;
+
               const excerpt = question?.content ?? question?.description ?? "";
 
               return (
-                <Link
+                <div
                   key={questionHash || questionId}
-                  to={questionHash ? `/questions/${questionHash}` : "#"}
                   className={styles.questionRow}
-                  onClick={(event) => {
-                    if (!questionHash) event.preventDefault();
-                  }}
                 >
-                  <div
-                    className={styles.avatar}
-                    style={{ backgroundColor: getAvatarColor(authorName) }}
-                    aria-hidden="true"
+                  {/* Question details link */}
+                  <Link
+                    to={questionHash ? `/questions/${questionHash}` : "#"}
+                    className={styles.questionLink}
+                    onClick={(event) => {
+                      if (!questionHash) event.preventDefault();
+                    }}
                   >
-                    {getInitials(authorName)}
-                  </div>
-
-                  <div className={styles.questionBody}>
-                    <div className={styles.questionTop}>
-                      <h2 className={styles.questionTitle}>
-                        {question?.title || "Untitled Question"}
-                      </h2>
-
-                      <span className={styles.yoursBadge}>YOURS</span>
+                    <div
+                      className={styles.avatar}
+                      style={{
+                        backgroundColor: getAvatarColor(authorName),
+                      }}
+                      aria-hidden="true"
+                    >
+                      {getInitials(authorName)}
                     </div>
 
-                    {excerpt && (
-                      <p className={styles.questionExcerpt}>{excerpt}</p>
-                    )}
+                    <div className={styles.questionBody}>
+                      <div className={styles.questionTop}>
+                        <h2 className={styles.questionTitle}>
+                          {question?.title || "Untitled Question"}
+                        </h2>
 
-                    <div className={styles.questionMeta}>
-                      <span className={styles.metaItem}>
-                        <MessageSquare size={12} />
-                        <span>
-                          {replyCount} {replyCount === 1 ? "reply" : "replies"}
-                        </span>
-                      </span>
+                        <span className={styles.yoursBadge}>YOURS</span>
+                      </div>
 
-                      {createdAt && (
-                        <span className={styles.metaItem}>
-                          <Clock size={12} />
-                          <span>{formatRelativeTime(createdAt)}</span>
-                        </span>
+                      {excerpt && (
+                        <p className={styles.questionExcerpt}>{excerpt}</p>
                       )}
 
-                      <span className={styles.metaItem}>
-                        <User size={12} />
-                        <span>by {authorName}</span>
-                      </span>
+                      <div className={styles.questionMeta}>
+                        <span className={styles.metaItem}>
+                          <MessageSquare size={12} />
+                          <span>
+                            {replyCount}{" "}
+                            {replyCount === 1 ? "reply" : "replies"}
+                          </span>
+                        </span>
+
+                        {createdAt && (
+                          <span className={styles.metaItem}>
+                            <Clock size={12} />
+                            <span>{formatRelativeTime(createdAt)}</span>
+                          </span>
+                        )}
+
+                        <span className={styles.metaItem}>
+                          <User size={12} />
+                          <span>by {authorName}</span>
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </Link>
+                  </Link>
+
+                  {/* Edit button */}
+                  {questionHash && editingHash !== questionHash && (
+                    <button
+                      type="button"
+                      className={styles.editBtn}
+                      onClick={() => handleEditClick(question)}
+                    >
+                      Edit
+                    </button>
+                  )}
+
+                  {/* Editing form */}
+                  {editingHash === questionHash && (
+                    <form
+                      className={styles.editForm}
+                      onSubmit={(event) => handleSaveEdit(event, questionHash)}
+                    >
+                      <label className={styles.editLabel}>
+                        Question title
+                        <input
+                          className={styles.editInput}
+                          type="text"
+                          value={editTitle}
+                          onChange={(event) => setEditTitle(event.target.value)}
+                          maxLength={255}
+                          required
+                          disabled={isSaving}
+                        />
+                      </label>
+
+                      <label className={styles.editLabel}>
+                        Question content
+                        <textarea
+                          className={styles.editTextarea}
+                          value={editContent}
+                          onChange={(event) =>
+                            setEditContent(event.target.value)
+                          }
+                          required
+                          disabled={isSaving}
+                        />
+                      </label>
+
+                      {editError && (
+                        <p className={styles.editError} role="alert">
+                          {editError}
+                        </p>
+                      )}
+
+                      <div className={styles.editActions}>
+                        <button
+                          type="button"
+                          className={styles.cancelEditBtn}
+                          onClick={handleCancelEdit}
+                          disabled={isSaving}
+                        >
+                          Cancel
+                        </button>
+
+                        <button
+                          type="submit"
+                          className={styles.saveEditBtn}
+                          disabled={isSaving}
+                        >
+                          {isSaving ? "Saving..." : "Save Changes"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               );
             })}
           </div>

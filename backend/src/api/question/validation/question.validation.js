@@ -144,3 +144,36 @@ export const assessAnswerAgainstQuestionValidation = [
 
   validationErrorHandler,
 ];
+
+
+// T-25: Update Question Validation
+export const updateQuestionValidation = [
+  param("questionHash")
+    .matches(/^[a-fA-F0-9]{16}$/)
+    .withMessage("Question hash must be exactly 16 hexadecimal characters."),
+
+  body("title")
+    .isString()
+    .withMessage("Question title must be a string.")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Question title is required.")
+    .bail()
+    .isLength({ min: 5, max: 255 })
+    .withMessage("Question title must be between 5 and 255 characters."),
+
+  body("content")
+    .isString()
+    .withMessage("Question content must be a string.")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Question content is required.")
+    .bail()
+    .isLength({ min: 10 })
+    .withMessage("Question content must be at least 10 characters."),
+
+  validationErrorHandler,
+];
+

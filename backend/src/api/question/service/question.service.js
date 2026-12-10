@@ -592,3 +592,159 @@ export const getSingleQuestionService = async (questionHash) => {
     },
   };
 };
+
+
+
+ // T-25: Update Question Service   // ADDITIONAL FEATURE BY ERKU
+export const updateQuestionService = async ({
+  questionHash,
+  title,
+  content,
+  userId,
+}) => {
+  // 1. Find the question
+  const questionRows = await safeExecute(
+    `SELECT question_id, user_id, title
+     FROM questions
+     WHERE question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  // 2. Check whether the question exists
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found.");
+  }
+
+  const question = questionRows[0];
+
+  // 3. Check whether the logged-in user owns the question
+  if (Number(question.user_id) !== Number(userId)) {
+    throw new ForbiddenError(
+      "You are not allowed to edit this question.",
+    );
+  }
+
+  // 4. Update the question in MySQL
+  await safeExecute(
+    `UPDATE questions
+     SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE question_id = ?`,
+    [title, content, question.question_id],
+  );
+
+  // 5. Update the embedding only if the title changed
+  if (question.title !== title) {
+    let embedding = [];
+    let status = "ready";
+
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        throw new Error("Gemini API key is not configured.");
+      }
+
+      const gemini = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+      });
+
+      const model =
+        process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-02";
+
+      const response = await gemini.models.embedContent({
+        model,
+        contents: title,
+        config: {
+          taskType: "RETRIEVAL_DOCUMENT",
+        },
+      });
+
+      embedding = response.embeddings?.[0]?.values;
+
+      if (!embedding || embedding.length === 0) {
+        throw new Error("Gemini returned an empty embedding.");
+      }
+    } catch (error) {
+      console.error("Question Update Embedding Error:", error);
+      embedding = [];
+      status = "failed";
+    }
+
+    // 6. Update the existing question vector
+    const vectorResult = await safeExecute(
+      `UPDATE question_vectors
+       SET source_text = ?, embedding = ?, status = ?
+       WHERE question_id = ?`,
+      [title, JSON.stringify(embedding), status, question.question_id],
+    );
+
+    // Create a vector record if one does not exist
+    if (vectorResult.affectedRows === 0) {
+      await safeExecute(
+        `INSERT INTO question_vectors
+         (question_id, source_text, embedding, status)
+         VALUES (?, ?, ?, ?)`,
+        [
+          question.question_id,
+          title,
+          JSON.stringify(embedding),
+          status,
+        ],
+      );
+    }
+  }
+
+  // 7. Return updated question information
+  return {
+    id: question.question_id,
+    questionHash,
+    title,
+    content,
+    userId,
+  };
+};
+
+
+
+
+// T-26: Delete Question Service    //ERKU
+export const deleteQuestionService = async ({
+  questionHash,
+  userId,
+}) => {
+  // 1. Find the question
+  const questionRows = await safeExecute(
+    `SELECT question_id, user_id
+     FROM questions
+     WHERE question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  // 2. Check whether the question exists
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found.");
+  }
+
+  const question = questionRows[0];
+
+  // 3. Check whether the logged-in user owns the question
+  if (Number(question.user_id) !== Number(userId)) {
+    throw new ForbiddenError(
+      "You are not allowed to delete this question.",
+    );
+  }
+
+  // 4. Delete the question from MySQL
+  await safeExecute(
+    `DELETE FROM questions
+     WHERE question_id = ? AND user_id = ?`,
+    [question.question_id, userId],
+  );
+
+  // 5. Return deletion information
+  return {
+    id: question.question_id,
+    questionHash,
+    message: "Question deleted successfully.",
+  };
+};

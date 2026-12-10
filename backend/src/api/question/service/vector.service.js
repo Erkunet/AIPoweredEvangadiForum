@@ -341,10 +341,6 @@ async function attachQuestionDetails(topResults) {
 
 
 
-
-
-
-
 export async function findSimilarQuestionByText({
   sourceText,
   threshold,
