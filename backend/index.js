@@ -1,11 +1,16 @@
 import express from "express";
+import http from "http";
 import { db } from "./db/config.js";
 import { mainRouter } from "./src/api/routes.js";
 import { errorHandler } from "./src/middleware/error-handler.js";
+import { initializeSocket } from "./src/socket/socket.js";
 import cors from "cors";
 
 const app = express();
 const port = process.env.PORT || 3778;
+
+// NEW: Create HTTP server for Express and Socket.IO
+const server = http.createServer(app);
 
 // Middleware
 app.use(cors());
@@ -30,7 +35,10 @@ const startServer = async () => {
     console.log("Database connection established successfully.");
     connection.release();
 
-    app.listen(port, (err) => {
+    // NEW: Initialize Socket.IO
+    initializeSocket(server);
+
+    server.listen(port, (err) => {
       if (err) {
         console.error("Failed to start the server:", err.message);
         process.exit(1);

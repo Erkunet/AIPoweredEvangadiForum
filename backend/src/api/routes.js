@@ -5,6 +5,10 @@ import answerRoutes from "./Answer/routes/answer.routes.js";
 import ragRoutes from "./rag/routes/rag.routes.js";
 import bookmarkRoutes from "./bookmark/routes/bookmark.routes.js";
 import profileRoutes from "./profile/routes/profile.routes.js";
+
+// NEW: Notification routes
+import notificationRoutes from "./notification/routes/notification.routes.js";
+
 export const mainRouter = express.Router();
 
 // Authentication routes
@@ -13,8 +17,12 @@ mainRouter.use("/questions", questionRoutes);
 mainRouter.use("/answers", answerRoutes);
 mainRouter.use("/rag", ragRoutes);
 mainRouter.use("/bookmarks", bookmarkRoutes);
+
 /* ==========================================
 PROFILE SETTINGS
 ========================================== */
 
 mainRouter.use("/profile", profileRoutes);
+
+// NEW: Notification routes
+mainRouter.use("/notifications", notificationRoutes);

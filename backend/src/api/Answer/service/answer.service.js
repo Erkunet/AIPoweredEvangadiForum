@@ -1,13 +1,11 @@
-import { safeExecute } from "../../../../db/config.js";
-import {
-  BadRequestError,
-  NotFoundError,
-} from "../../../utils/errors/index.js";
 
+import { safeExecute } from "../../../../db/config.js";
+import { BadRequestError, NotFoundError } from "../../../utils/errors/index.js";
+import { createNotificationService } from "../../notification/service/notification.service.js";
 export const createAnswerService = async ({ questionId, content, userId }) => {
   // 1. Check whether the question exists and get its owner
   const questionRows = await safeExecute(
-    `SELECT question_id, user_id
+    `SELECT question_id, user_id, question_hash
      FROM questions
      WHERE question_id = ?
      LIMIT 1`,
@@ -54,7 +52,22 @@ export const createAnswerService = async ({ questionId, content, userId }) => {
 
   const row = answerRows[0];
 
-  // 6. Return the formatted answer
+  // 6. Create notification for the question owner
+  try {
+    await createNotificationService({
+      userId: question.user_id,
+      actorId: userId,
+      type: "new_answer",
+      title: "New Answer",
+      message: `${row.firstName} ${row.lastName} answered your question.`,
+      questionHash: question.question_hash,
+      answerId: insertResult.insertId,
+    });
+  } catch (error) {
+    console.error("Failed to create notification:", error.message);
+  }
+
+  // 7. Return the formatted answer
   return {
     id: row.id,
     questionId: row.questionId,
@@ -68,4 +81,3 @@ export const createAnswerService = async ({ questionId, content, userId }) => {
     },
   };
 };
-

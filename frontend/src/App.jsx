@@ -1,7 +1,10 @@
+
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./contexts/AuthContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
+
 import Layout from "./components/Layout/Layout";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
@@ -19,82 +22,82 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/auth" element={<Auth />} />
+        <NotificationProvider>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Landing />} />
+            <Route path="/auth" element={<Auth />} />
 
-          {/* Protected routes with Layout */}
-          <Route element={<Layout />}>
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
+            {/* Protected routes with Layout */}
+            <Route element={<Layout />}>
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/questions/ask"
-              element={
-                <ProtectedRoute>
-                  <PostQuestion />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/questions/ask"
+                element={
+                  <ProtectedRoute>
+                    <PostQuestion />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/my-questions"
-              element={
-                <ProtectedRoute>
-                  <MyQuestions />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/my-questions"
+                element={
+                  <ProtectedRoute>
+                    <MyQuestions />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/questions/:questionHash"
-              element={
-                <ProtectedRoute>
-                  <QuestionDetail />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/questions/:questionHash"
+                element={
+                  <ProtectedRoute>
+                    <QuestionDetail />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/rag-documents"
-              element={
-                <ProtectedRoute>
-                  <RagDocuments />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/rag-documents"
+                element={
+                  <ProtectedRoute>
+                    <RagDocuments />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Bookmark page */}
-            <Route
-              path="/bookmarks"
-              element={
-                <ProtectedRoute>
-                  <Bookmarks />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/bookmarks"
+                element={
+                  <ProtectedRoute>
+                    <Bookmarks />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Profile Settings page */}
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <ProfileSettings />
-                </ProtectedRoute>
-              }
-            />
-          </Route>
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfileSettings />
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
 
-          {/* Catch-all redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            {/* Catch-all redirect */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </NotificationProvider>
       </AuthProvider>
     </BrowserRouter>
   );

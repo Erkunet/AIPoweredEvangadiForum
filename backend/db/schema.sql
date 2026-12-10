@@ -160,3 +160,21 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
+
+
+
+//ADDITIONAL FEATURE TABLE FOR NOTIFICATIONS     //ERKU
+
+CREATE TABLE `notifications` (
+  `notification_id` bigint(20) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `actor_id` int(11) DEFAULT NULL,
+  `type` varchar(50) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `message` text NOT NULL,
+  `question_hash` char(16) DEFAULT NULL,
+  `answer_id` int(11) DEFAULT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `read_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
