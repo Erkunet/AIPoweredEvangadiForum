@@ -13,6 +13,7 @@ import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import Bookmarks from "./pages/bookmarks/Bookmark";
+import ProfileSettings from "./pages/Profile-settings/ProfileSettings";
 
 function App() {
   return (
@@ -76,6 +77,16 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Bookmarks />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Profile Settings page */}
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfileSettings />
                 </ProtectedRoute>
               }
             />
