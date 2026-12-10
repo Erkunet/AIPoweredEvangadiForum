@@ -1,19 +1,23 @@
-import { body, param } from "express-validator";
 
-// Validate adding a bookmark
+import { body, param } from "express-validator";
+import { validationErrorHandler } from "../../../middleware/validation-handler.js";
+
 export const addBookmarkValidation = [
   body("questionId")
     .notEmpty()
     .withMessage("Question ID is required.")
+    .bail()
     .isInt({ min: 1 })
     .withMessage("Question ID must be a positive integer."),
+  validationErrorHandler,
 ];
 
-// Validate removing a bookmark
 export const removeBookmarkValidation = [
   param("questionId")
     .notEmpty()
     .withMessage("Question ID is required.")
+    .bail()
     .isInt({ min: 1 })
     .withMessage("Question ID must be a positive integer."),
+  validationErrorHandler,
 ];

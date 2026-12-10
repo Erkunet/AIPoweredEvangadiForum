@@ -22,11 +22,6 @@ const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
 
 
-
-
-
-
-
 function normalizeWhiteSpace(value) {
   return value.replace(/\s+/g, ' ').trim();
 }
@@ -34,22 +29,9 @@ function normalizeWhiteSpace(value) {
 
 
 
-
-
-
-
 export function normalizeQuestionText({ title }) {
   return normalizeWhiteSpace(`${title || ''}`.normalize('NFKC').toLowerCase());
 }
-
-
-
-
-
-
-
-
-
 
 
 

@@ -71,9 +71,9 @@ function formatRelativeTime(dateInput) {
 
   if (Number.isNaN(date.getTime())) return String(dateInput);
 
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  const seconds = Math.floor((date.getTime() - Date.now()) / 1000);
 
-  if (seconds < 60) return "Just now";
+  if (Math.abs(seconds) < 60) return "Just now";
 
   const formatter = new Intl.RelativeTimeFormat("en", {
     numeric: "auto",

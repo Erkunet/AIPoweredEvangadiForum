@@ -131,50 +131,62 @@ CREATE TABLE `document_chunk_vectors` (
     UNIQUE KEY `uniq_chunk_vectors_chunk_id` (`chunk_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SET FOREIGN_KEY_CHECKS = 1;
 
 
---    T-25 table additional features bookmark //ERKU
-
-CREATE TABLE bookmarks (
-    bookmark_id INT AUTO_INCREMENT PRIMARY KEY,
-
-    user_id INT NOT NULL,
-
-    question_id INT NOT NULL,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (question_id)
-        REFERENCES questions(question_id)
-        ON DELETE CASCADE,
-
-    UNIQUE KEY unique_user_question (user_id, question_id),
-
-    INDEX idx_bookmarks_user_id (user_id)
-
-) ENGINE=InnoDB
-DEFAULT CHARSET=utf8mb4
-COLLATE=utf8mb4_unicode_ci;
+--    T-25 table additional features bookmark & notifications //ERKU
 
 
 
-//ADDITIONAL FEATURE TABLE FOR NOTIFICATIONS     //ERKU
 
-CREATE TABLE `notifications` (
-  `notification_id` bigint(20) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `actor_id` int(11) DEFAULT NULL,
-  `type` varchar(50) NOT NULL,
-  `title` varchar(255) NOT NULL,
-  `message` text NOT NULL,
-  `question_hash` char(16) DEFAULT NULL,
-  `answer_id` int(11) DEFAULT NULL,
-  `is_read` tinyint(1) NOT NULL DEFAULT 0,
-  `read_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+
+-- -----------------------------------------------------------------------------
+-- 8. Bookmarks Table
+-- Stores questions saved by each user. A user can bookmark a question once.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `bookmarks`;
+CREATE TABLE `bookmarks` (
+    `bookmark_id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `question_id` INT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_bookmarks_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_bookmarks_question`
+        FOREIGN KEY (`question_id`) REFERENCES `questions` (`question_id`) ON DELETE CASCADE,
+    UNIQUE KEY `uq_bookmarks_user_question` (`user_id`, `question_id`),
+    INDEX `idx_bookmarks_user_created` (`user_id`, `created_at`),
+    INDEX `idx_bookmarks_question_id` (`question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 9. Notifications Table
+-- Stores in-app notifications and their read status for each recipient.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `notifications`;
+CREATE TABLE `notifications` (
+    `notification_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `actor_id` INT DEFAULT NULL,
+    `type` VARCHAR(50) NOT NULL,
+    `title` VARCHAR(255) NOT NULL,
+    `message` TEXT NOT NULL,
+    `question_hash` CHAR(16) DEFAULT NULL,
+    `answer_id` INT DEFAULT NULL,
+    `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+    `read_at` TIMESTAMP NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_notifications_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_notifications_actor`
+        FOREIGN KEY (`actor_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_notifications_question`
+        FOREIGN KEY (`question_hash`) REFERENCES `questions` (`question_hash`) ON DELETE SET NULL,
+    CONSTRAINT `fk_notifications_answer`
+        FOREIGN KEY (`answer_id`) REFERENCES `answers` (`answer_id`) ON DELETE SET NULL,
+    INDEX `idx_notifications_user_read_created` (`user_id`, `is_read`, `created_at`),
+    INDEX `idx_notifications_question_hash` (`question_hash`),
+    INDEX `idx_notifications_answer_id` (`answer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+SET FOREIGN_KEY_CHECKS = 1;

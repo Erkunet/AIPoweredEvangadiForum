@@ -11,11 +11,11 @@ import {
 export const notificationIdValidation = [
 
   param('notificationId')
-    .matches(/^[1-9][0-9]{0,18}$/)
+    .matches(/^[1-9][0-9]{0,19}$/)
     .withMessage('Invalid notification ID')
     .bail()
     .custom(value =>
-      BigInt(value) <= 9223372036854775807n
+      BigInt(value) <= 18446744073709551615n
     )
     .withMessage('Invalid notification ID'),
 
