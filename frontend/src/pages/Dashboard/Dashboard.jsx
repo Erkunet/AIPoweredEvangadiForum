@@ -696,7 +696,7 @@ export default function Dashboard() {
                           border: "none",
                           background: "transparent",
                           cursor: questionId ? "pointer" : "not-allowed",
-                          color: isBookmarked ? "#2563eb" : "#6b7280",
+                          color: isBookmarked ? "orange" : "#6b7280",
                           padding: "5px",
                           marginLeft: "auto",
                         }}

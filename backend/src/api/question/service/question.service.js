@@ -199,7 +199,7 @@ const calculateCosineSimilarity = (vectorA, vectorB) => {
 export const searchQuestionsSemanticService = async ({
   query,
   k = 5,
-  threshold = Number(process.env.RECOMMEND_THRESHOLD || 0.75),
+  threshold = Number(process.env.RECOMMEND_THRESHOLD || 0.5),
 }) => {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("Gemini API key is not configured.");
@@ -210,7 +210,7 @@ export const searchQuestionsSemanticService = async ({
     apiKey: process.env.GEMINI_API_KEY,
   });
 
-  const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+  const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
 
   const response = await gemini.models.embedContent({
     model,

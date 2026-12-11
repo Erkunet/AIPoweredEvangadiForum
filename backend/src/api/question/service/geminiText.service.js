@@ -133,7 +133,7 @@ export const assessAnswerAgainstQuestionService = async ({
       apiKey: process.env.GEMINI_API_KEY,
     });
 
-    const model = process.env.GEMINI_TEXT_MODEL || "gemini-2.5-flash-lite";
+    const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
 
     // 5. Prepare the prompt
     const prompt = `
