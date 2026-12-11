@@ -37,7 +37,7 @@ router.get(
   getDocumentMetaController,
 );
 
-// Stream the PDF file   //HABIBA
+// Stream the PDF file and provide a preview  //HABIBA
 router.get(
   "/documents/:documentId/file",
   authenticateUser,

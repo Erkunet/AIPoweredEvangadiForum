@@ -23,7 +23,7 @@ export const createDocumentController = async (req, res) => {
   });
 };
 
-// T-23: Search inside uploaded PDF   //BIRHANU
+// T-23: Search inside uploaded PDF   //BERHANU
 
 export const searchInDocumentController = async (req, res) => {
   const result = await searchInDocumentService({

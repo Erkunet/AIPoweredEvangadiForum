@@ -183,7 +183,7 @@ const calculateCosineSimilarity = (vectorA, vectorB) => {
 };
 
 
-// T-23: Search inside one uploaded PDF document  //BIRHANU
+// T-23: Search inside one uploaded PDF document  //BERHANU
 export const searchInDocumentService = async ({
   documentId,
   userId,
