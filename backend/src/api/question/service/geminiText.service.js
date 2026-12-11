@@ -17,7 +17,7 @@ export const generateQuestionDraftCoachService = async ({ title, content }) => {
     });
 
     // Select the model from the environment file
-    const model = process.env.GEMINI_TEXT_MODEL || "gemini-2.5-flash-lite";
+    const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
 
     // Prepare the prompt
     const prompt = `
