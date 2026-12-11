@@ -16,7 +16,7 @@ import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import Bookmarks from "./pages/bookmarks/Bookmark";
-import ProfileSettings from "./pages/Profile-settings/ProfileSettings";
+import ProfileSettings from "./pages/ProfileSettings/ProfileSettings";
 
 function App() {
   return (

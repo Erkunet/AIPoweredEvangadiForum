@@ -11,6 +11,9 @@ import {
   Code,
   Link2,
   X,
+  Pencil,
+  Trash2,
+  Check,
 } from "lucide-react";
 
 import {
@@ -18,7 +21,11 @@ import {
   assessAnswerFit,
 } from "../../services/questions/question.service.js";
 import * as questionService from "../../services/questions/question.service.js";
-import { postAnswer } from "../../services/answer/answer.service.js";
+import {
+  postAnswer,
+  updateAnswer,
+  deleteAnswer,
+} from "../../services/answer/answer.service.js";
 
 import styles from "./QuestionDetail.module.css";
 
@@ -152,6 +159,31 @@ function getErrorMessage(error, fallback) {
   );
 }
 
+// The real database id of an answer (undefined if the API did not send one).
+function getAnswerDbId(answer) {
+  return answer?.id ?? answer?.answer_id ?? answer?.answerId ?? null;
+}
+
+function getAnswerAuthorId(answer) {
+  return (
+    answer?.author?.id ??
+    answer?.author?.user_id ??
+    answer?.user?.id ??
+    answer?.user_id ??
+    answer?.userId ??
+    answer?.authorId ??
+    null
+  );
+}
+
+// An answer counts as "edited" once updated_at moved past created_at.
+function wasAnswerEdited(answer) {
+  const created = new Date(answer?.createdAt ?? answer?.created_at).getTime();
+  const updated = new Date(answer?.updatedAt ?? answer?.updated_at).getTime();
+  if (Number.isNaN(created) || Number.isNaN(updated)) return false;
+  return updated > created;
+}
+
 export default function QuestionDetail() {
   const { questionHash } = useParams();
   const navigate = useNavigate();
@@ -172,6 +204,17 @@ export default function QuestionDetail() {
   const [isCheckingFit, setIsCheckingFit] = useState(false);
 
   const [copied, setCopied] = useState(false);
+
+  // Edit answer state
+  const [editingAnswerId, setEditingAnswerId] = useState(null);
+  const [editText, setEditText] = useState("");
+  const [editError, setEditError] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  // Delete answer state
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadQuestion = useCallback(async () => {
     setIsLoading(true);
@@ -316,6 +359,108 @@ export default function QuestionDetail() {
     }
   };
 
+  // Open the inline editor for one of the logged-in user's answers
+  const handleStartEdit = (answer) => {
+    setEditingAnswerId(getAnswerDbId(answer));
+    setEditText(answer.content || answer.answer || "");
+    setEditError("");
+    setConfirmDeleteId(null);
+    setDeleteError("");
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAnswerId(null);
+    setEditText("");
+    setEditError("");
+  };
+
+  // Save an edited answer
+  const handleSaveEdit = async (event, answer) => {
+    event.preventDefault();
+    setEditError("");
+
+    const answerDbId = getAnswerDbId(answer);
+    const trimmed = editText.trim();
+
+    if (trimmed.length < MIN_ANSWER_LENGTH) {
+      setEditError("You need at least 20 characters.");
+      return;
+    }
+
+    // Nothing changed: just close the editor, no request needed
+    if (trimmed === String(answer.content || answer.answer || "").trim()) {
+      handleCancelEdit();
+      return;
+    }
+
+    setIsSavingEdit(true);
+
+    try {
+      const response = await updateAnswer(answerDbId, trimmed);
+      const updated = response?.data ?? {};
+
+      // Update the answer in place (no full page reload)
+      setAnswers((previous) =>
+        previous.map((item) =>
+          String(getAnswerDbId(item)) === String(answerDbId)
+            ? { ...item, ...updated, content: updated.content ?? trimmed }
+            : item,
+        ),
+      );
+      handleCancelEdit();
+    } catch (error) {
+      setEditError(
+        getErrorMessage(error, "Failed to update answer. Please try again."),
+      );
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  // Ask for confirmation before deleting
+  const handleAskDelete = (answer) => {
+    setConfirmDeleteId(getAnswerDbId(answer));
+    setDeleteError("");
+    handleCancelEdit();
+  };
+
+  const handleCancelDelete = () => {
+    setConfirmDeleteId(null);
+    setDeleteError("");
+  };
+
+  // Delete an answer after confirmation
+  const handleConfirmDelete = async (answer) => {
+    const answerDbId = getAnswerDbId(answer);
+    const removeFromList = () =>
+      setAnswers((previous) =>
+        previous.filter(
+          (item) => String(getAnswerDbId(item)) !== String(answerDbId),
+        ),
+      );
+
+    setDeleteError("");
+    setIsDeleting(true);
+
+    try {
+      await deleteAnswer(answerDbId);
+      removeFromList();
+      setConfirmDeleteId(null);
+    } catch (error) {
+      if (error?.response?.status === 404) {
+        // Already deleted elsewhere: just drop it from the list
+        removeFromList();
+        setConfirmDeleteId(null);
+      } else {
+        setDeleteError(
+          getErrorMessage(error, "Failed to delete answer. Please try again."),
+        );
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <main className={styles.pageWrapper}>
@@ -452,6 +597,20 @@ export default function QuestionDetail() {
                   );
                   const answerBody = answer.content || answer.answer || "";
 
+                  // Edit / delete are only offered to the author of the answer
+                  const answerDbId = getAnswerDbId(answer);
+                  const answerAuthorId = getAnswerAuthorId(answer);
+                  const isAnswerOwner =
+                    currentUserId !== null &&
+                    answerAuthorId !== null &&
+                    String(currentUserId) === String(answerAuthorId);
+                  const isEditing =
+                    answerDbId !== null &&
+                    String(editingAnswerId) === String(answerDbId);
+                  const isConfirmingDelete =
+                    answerDbId !== null &&
+                    String(confirmDeleteId) === String(answerDbId);
+
                   return (
                     <article key={answerId} className={styles.answerCard}>
                       <div className={styles.answerAuthorRow}>
@@ -463,17 +622,143 @@ export default function QuestionDetail() {
                         >
                           {getInitials(answerAuthor)}
                         </div>
-                        <div>
+                        <div className={styles.answerAuthorDetails}>
                           <div className={styles.answerAuthorName}>
                             {answerAuthor}
                           </div>
-                          <div className={styles.answerDate}>{answerDate}</div>
+                          <div className={styles.answerDate}>
+                            {answerDate}
+                            {wasAnswerEdited(answer) && (
+                              <span className={styles.editedTag}> · edited</span>
+                            )}
+                          </div>
                         </div>
+
+                        {isAnswerOwner && !isEditing && !isConfirmingDelete && (
+                          <div className={styles.answerActions}>
+                            <button
+                              type="button"
+                              className={styles.iconBtn}
+                              onClick={() => handleStartEdit(answer)}
+                              aria-label="Edit answer"
+                              title="Edit answer"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                              onClick={() => handleAskDelete(answer)}
+                              aria-label="Delete answer"
+                              title="Delete answer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
-                      <div className={styles.markdownBody}>
-                        <ReactMarkdown>{answerBody}</ReactMarkdown>
-                      </div>
+                      {isEditing ? (
+                        <form
+                          className={styles.answerEditForm}
+                          onSubmit={(event) => handleSaveEdit(event, answer)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape" && !isSavingEdit) {
+                              handleCancelEdit();
+                            }
+                          }}
+                        >
+                          <textarea
+                            className={styles.answerEditTextarea}
+                            rows={6}
+                            value={editText}
+                            onChange={(event) => {
+                              setEditText(event.target.value);
+                              if (editError) setEditError("");
+                            }}
+                            disabled={isSavingEdit}
+                            aria-label="Edit your answer"
+                            autoFocus
+                          />
+
+                          <span className={styles.charCounter}>
+                            {editText.length} characters
+                          </span>
+
+                          {editError && (
+                            <p className={styles.submitErrorText} role="alert">
+                              {editError}
+                            </p>
+                          )}
+
+                          <div className={styles.answerEditActions}>
+                            <button
+                              type="button"
+                              className={styles.secondaryBtn}
+                              onClick={handleCancelEdit}
+                              disabled={isSavingEdit}
+                            >
+                              <X size={12} />
+                              <span>Cancel</span>
+                            </button>
+                            <button
+                              type="submit"
+                              className={styles.submitBtn}
+                              disabled={isSavingEdit}
+                            >
+                              <Check size={12} />
+                              <span>
+                                {isSavingEdit ? "Saving..." : "Save changes"}
+                              </span>
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <div className={styles.markdownBody}>
+                          <ReactMarkdown>{answerBody}</ReactMarkdown>
+                        </div>
+                      )}
+
+                      {isConfirmingDelete && (
+                        <div
+                          className={styles.deleteConfirm}
+                          role="group"
+                          aria-label="Confirm delete answer"
+                        >
+                          <p className={styles.deleteConfirmText}>
+                            Delete this answer? This cannot be undone.
+                          </p>
+
+                          {deleteError && (
+                            <p className={styles.submitErrorText} role="alert">
+                              {deleteError}
+                            </p>
+                          )}
+
+                          <div className={styles.answerEditActions}>
+                            <button
+                              type="button"
+                              className={styles.secondaryBtn}
+                              onClick={handleCancelDelete}
+                              disabled={isDeleting}
+                            >
+                              <X size={12} />
+                              <span>Cancel</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.dangerBtn}
+                              onClick={() => handleConfirmDelete(answer)}
+                              disabled={isDeleting}
+                            >
+                              <Trash2 size={12} />
+                              <span>
+                                {isDeleting ? "Deleting..." : "Delete"}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
