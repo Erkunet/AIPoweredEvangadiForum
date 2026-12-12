@@ -467,3 +467,39 @@
     padding-left: 15px;
   }
 }
+
+
+.pagination {
+  width: min(100% - 32px, 680px);
+  min-height: 82px;
+  margin: 28px auto 30px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #eef0f2;
+  border-radius: 999px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
+}
+
+.paginationPages { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; }
+.paginationNav, .paginationPage {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: #73777d; font: inherit;
+  font-size: 16px; font-weight: 650; cursor: pointer; transition: background .18s ease, color .18s ease;
+}
+.paginationNav { gap: 5px; padding: 10px 8px; white-space: nowrap; }
+.paginationNav:disabled { opacity: .38; cursor: not-allowed; }
+.paginationPage { width: 48px; height: 48px; border-radius: 50%; }
+.paginationPage:hover:not(.paginationPageActive) { background: #f1f2f3; color: #252525; }
+.paginationPageActive { background: #303030; color: #fff; }
+.paginationPageActive:hover { background: #303030; color: #fff; }
+
+@media (max-width: 560px) {
+  .pagination { width: calc(100% - 24px); min-height: 66px; padding: 8px 10px; gap: 4px; }
+  .paginationPages { gap: 2px; }
+  .paginationPage { width: 36px; height: 36px; font-size: 13px; }
+  .paginationNav { font-size: 13px; padding: 8px 3px; }
+}

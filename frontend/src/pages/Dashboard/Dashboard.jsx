@@ -861,20 +861,15 @@ export default function Dashboard() {
               })}
             </div>
 
+<<<<<<< HEAD
             {/* Previous and Next buttons */}
+=======
+>>>>>>> f022488 (ai-assistant and pagination updated)
             {totalPages > 1 && (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  gap: "12px",
-                  marginTop: "24px",
-                  padding: "16px 0",
-                }}
-              >
+              <nav className={styles.pagination} aria-label="Question pages">
                 <button
                   type="button"
+<<<<<<< HEAD
                   disabled={safeCurrentPage === 1 || isLoading}
                   onClick={() => setCurrentPage(safeCurrentPage - 1)}
                   style={{
@@ -889,12 +884,31 @@ export default function Dashboard() {
                         : "pointer",
                     opacity: safeCurrentPage === 1 || isLoading ? 0.5 : 1,
                   }}
+=======
+                  className={styles.paginationNav}
+                  disabled={safeCurrentPage === 1}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+>>>>>>> f022488 (ai-assistant and pagination updated)
                 >
-                  Previous
+                  <span aria-hidden="true">‹</span> Prev
                 </button>
-
+                <div className={styles.paginationPages}>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`${styles.paginationPage} ${safeCurrentPage === page ? styles.paginationPageActive : ""}`}
+                      aria-current={safeCurrentPage === page ? "page" : undefined}
+                      aria-label={`Page ${page}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
+<<<<<<< HEAD
                   disabled={
                     safeCurrentPage === totalPages || isLoading
                   }
@@ -912,10 +926,15 @@ export default function Dashboard() {
                     opacity:
                       safeCurrentPage === totalPages || isLoading ? 0.5 : 1,
                   }}
+=======
+                  className={styles.paginationNav}
+                  disabled={safeCurrentPage === totalPages}
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+>>>>>>> f022488 (ai-assistant and pagination updated)
                 >
-                  Next
+                  Next <span aria-hidden="true">›</span>
                 </button>
-              </div>
+              </nav>
             )}
           </>
         )}

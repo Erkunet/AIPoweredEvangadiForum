@@ -15,7 +15,8 @@ import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
-import Bookmarks from "./pages/bookmarks/Bookmark";
+import Bookmarks from "./pages/Bookmarks/Bookmark";
+import AIAssistant from "./pages/AI-Assistant/AI-Assistant";
 import ProfileSettings from "./pages/ProfileSettings/ProfileSettings";
 import Reports from "./pages/Reports/Reports";
 import AdminQuestions from "./pages/AdminQuestions/AdminQuestions";
@@ -37,7 +38,7 @@ function AdminRoute({ children }) {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
+      <AuthProvider>a
         <NotificationProvider>
           <Routes>
             {/* Public routes */}
@@ -87,6 +88,15 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <RagDocuments />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/ai-assistant"
+                element={
+                  <ProtectedRoute>
+                    <AIAssistant />
                   </ProtectedRoute>
                 }
               />

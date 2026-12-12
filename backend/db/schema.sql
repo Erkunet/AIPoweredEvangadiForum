@@ -207,3 +207,18 @@ WHERE email = 'habibaali5@gmail.com';
 //verify user roles
 SELECT user_id, first_name, email, role
 FROM users;
+-- -----------------------------------------------------------------------------
+-- 10. AI Assistant conversation logs
+-- -----------------------------------------------------------------------------
+CREATE TABLE `ai_assistant_logs` (
+    `log_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `prompt` TEXT NOT NULL,
+    `response` MEDIUMTEXT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_ai_assistant_logs_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+    INDEX `idx_ai_assistant_logs_user_created` (`user_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
