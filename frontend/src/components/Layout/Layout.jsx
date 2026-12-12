@@ -1,3 +1,4 @@
+
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import Navbar from "../Navbar/Navbar.jsx";
@@ -18,6 +19,9 @@ export default function Layout() {
     if (path === "/questions/ask") return "Ask a question";
     if (path.startsWith("/questions/")) return "Discussion";
     if (path === "/rag-documents") return "Knowledge base";
+
+    // NEW: Reports page title
+    if (path === "/reports") return "Reports & Statistics";
 
     return "Forum";
   };
@@ -44,6 +48,10 @@ export default function Layout() {
     if (path === "/rag-documents")
       return "Private PDF library: reader, semantic search, and AI answers with citations per document.";
 
+    // NEW: Reports page subtitle
+    if (path === "/reports")
+      return "Monitor system statistics, user registrations, and forum activity.";
+
     return "";
   };
 
@@ -65,7 +73,7 @@ export default function Layout() {
           </div>
         </main>
 
-        <footer className={styles.layout__footer}>
+        <footer className={styles["layout__footer"]}>
           <div className={styles["layout__footer-content"]}>
             <div className={styles["layout__footer-branding"]}>
               <h4 className={styles["layout__footer-title"]}>Evangadi Forum</h4>

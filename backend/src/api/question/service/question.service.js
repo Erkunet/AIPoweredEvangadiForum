@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import { safeExecute } from "../../../../db/config.js";
-import { NotFoundError } from "../../../utils/errors/index.js";
+import { NotFoundError, ForbiddenError } from "../../../utils/errors/index.js";
 
 //T-09-Create questions-ERKU KIFLE
 export const createQuestionWithVectorService = async ({
@@ -83,8 +83,60 @@ export const createQuestionWithVectorService = async ({
 };
 
 // T-10: Get Questions Service  //YOHANNES
-export const getQuestionsService = async ({ search, mine, userId }) => {
-  let sql = `
+export const getQuestionsService = async ({
+  search,
+  mine,
+  userId,
+  page = 1,
+  limit = 10,
+}) => {
+  // Pagination settings
+  const requestedPage = Math.max(1, Number.parseInt(page, 10) || 1);
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Number.parseInt(limit, 10) || 10),
+  );
+
+  // Build the existing search and ownership filters
+  const conditions = [];
+  const params = [];
+
+  if (search) {
+    conditions.push("(q.title LIKE ? OR q.content LIKE ?)");
+    params.push(`%${search}%`, `%${search}%`);
+  }
+
+  if (mine) {
+    conditions.push("q.user_id = ?");
+    params.push(userId);
+  }
+
+  const whereClause =
+    conditions.length > 0
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+  // Count all matching questions in the database
+  const countRows = await safeExecute(
+    `SELECT COUNT(*) AS total
+     FROM questions q
+     ${whereClause}`,
+    params,
+  );
+
+  const total = Number(countRows[0]?.total || 0);
+  const totalPages = Math.ceil(total / pageSize);
+
+  // Keep the requested page within the available range
+  const currentPage = Math.min(
+    requestedPage,
+    Math.max(totalPages, 1),
+  );
+
+  const offset = (currentPage - 1) * pageSize;
+
+  // Fetch only the questions for the current page
+  const sql = `
     SELECT
       q.question_id AS id,
       q.question_hash AS questionHash,
@@ -101,29 +153,7 @@ export const getQuestionsService = async ({ search, mine, userId }) => {
       ON q.user_id = u.user_id
     LEFT JOIN answers a
       ON q.question_id = a.question_id
-  `;
-
-  const conditions = [];
-  const params = [];
-
-  // Search by question title or content
-  if (search) {
-    conditions.push("(q.title LIKE ? OR q.content LIKE ?)");
-    params.push(`%${search}%`, `%${search}%`);
-  }
-
-  // Filter questions belonging to the logged-in user
-  if (mine) {
-    conditions.push("q.user_id = ?");
-    params.push(userId);
-  }
-
-  // Combine filters using AND
-  if (conditions.length > 0) {
-    sql += ` WHERE ${conditions.join(" AND ")}`;
-  }
-
-  sql += `
+    ${whereClause}
     GROUP BY
       q.question_id,
       q.question_hash,
@@ -134,11 +164,14 @@ export const getQuestionsService = async ({ search, mine, userId }) => {
       u.user_id,
       u.first_name,
       u.last_name
-    ORDER BY q.created_at DESC
-    LIMIT 100
+    ORDER BY q.created_at DESC, q.question_id DESC
+    LIMIT ? OFFSET ?
   `;
 
-  const rows = await safeExecute(sql, params);
+  const rows = await safeExecute(
+    sql,
+    [...params, pageSize, offset],
+  );
 
   const data = rows.map((row) => ({
     id: row.id,
@@ -158,13 +191,16 @@ export const getQuestionsService = async ({ search, mine, userId }) => {
   return {
     data,
     meta: {
-      limit: 100,
-      total: data.length,
+      limit: pageSize,
+      total,
+      totalPages,
+      currentPage,
       sortBy: "newest",
       sortOrder: "desc",
     },
   };
 };
+
 
 // T-11: Calculate Cosine Similarity  FUNCTION
 const calculateCosineSimilarity = (vectorA, vectorB) => {
@@ -593,9 +629,7 @@ export const getSingleQuestionService = async (questionHash) => {
   };
 };
 
-
-
- // T-25: Update Question Service   // ADDITIONAL FEATURE BY ERKU
+// T-25: Update Question Service   // ADDITIONAL FEATURE BY ERKU
 export const updateQuestionService = async ({
   questionHash,
   title,
@@ -620,9 +654,7 @@ export const updateQuestionService = async ({
 
   // 3. Check whether the logged-in user owns the question
   if (Number(question.user_id) !== Number(userId)) {
-    throw new ForbiddenError(
-      "You are not allowed to edit this question.",
-    );
+    throw new ForbiddenError("You are not allowed to edit this question.");
   }
 
   // 4. Update the question in MySQL
@@ -647,8 +679,7 @@ export const updateQuestionService = async ({
         apiKey: process.env.GEMINI_API_KEY,
       });
 
-      const model =
-        process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-02";
+      const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-02";
 
       const response = await gemini.models.embedContent({
         model,
@@ -683,12 +714,7 @@ export const updateQuestionService = async ({
         `INSERT INTO question_vectors
          (question_id, source_text, embedding, status)
          VALUES (?, ?, ?, ?)`,
-        [
-          question.question_id,
-          title,
-          JSON.stringify(embedding),
-          status,
-        ],
+        [question.question_id, title, JSON.stringify(embedding), status],
       );
     }
   }
@@ -703,15 +729,8 @@ export const updateQuestionService = async ({
   };
 };
 
-
-
-
 // T-26: Delete Question Service    //ERKU
-export const deleteQuestionService = async ({
-  questionHash,
-  userId,
-}) => {
-  // 1. Find the question
+export const deleteQuestionService = async ({ questionHash, userId, role }) => {
   const questionRows = await safeExecute(
     `SELECT question_id, user_id
      FROM questions
@@ -720,28 +739,24 @@ export const deleteQuestionService = async ({
     [questionHash],
   );
 
-  // 2. Check whether the question exists
   if (questionRows.length === 0) {
     throw new NotFoundError("Question not found.");
   }
 
   const question = questionRows[0];
 
-  // 3. Check whether the logged-in user owns the question
-  if (Number(question.user_id) !== Number(userId)) {
-    throw new ForbiddenError(
-      "You are not allowed to delete this question.",
-    );
+  // Admin can delete any question.
+  // Student can delete only their own question.
+  if (role !== "admin" && Number(question.user_id) !== Number(userId)) {
+    throw new ForbiddenError("You are not allowed to delete this question.");
   }
 
-  // 4. Delete the question from MySQL
   await safeExecute(
     `DELETE FROM questions
-     WHERE question_id = ? AND user_id = ?`,
-    [question.question_id, userId],
+     WHERE question_id = ?`,
+    [question.question_id],
   );
 
-  // 5. Return deletion information
   return {
     id: question.question_id,
     questionHash,
