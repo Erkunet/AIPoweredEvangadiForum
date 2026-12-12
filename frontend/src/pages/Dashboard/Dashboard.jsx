@@ -1,3 +1,4 @@
+
 /**
  * Dashboard: default home after login; question list, quick actions, URL-driven search.
  * Data: question.service.js (getQuestions, searchQuestionsSemantic).
@@ -150,6 +151,10 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
 
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const QUESTIONS_PER_PAGE = 5;
+
   // Bookmark states
   const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState(new Set());
 
@@ -298,6 +303,31 @@ export default function Dashboard() {
 
     return base;
   }, [questions, filterParam, sortOrder, currentUserId]);
+
+  // Reset to page 1 when search, filter, or sorting changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [urlQuery, semanticQuery, filterParam, sortOrder]);
+
+  // Calculate the total number of pages
+  const totalPages = Math.ceil(
+    visibleQuestions.length / QUESTIONS_PER_PAGE,
+  );
+
+  // Keep the current page valid after deleting questions
+  const safeCurrentPage = Math.min(
+    currentPage,
+    Math.max(totalPages, 1),
+  );
+
+  // Calculate the starting index of the current page
+  const startIndex = (safeCurrentPage - 1) * QUESTIONS_PER_PAGE;
+
+  // Display only five questions on the current page
+  const paginatedQuestions = visibleQuestions.slice(
+    startIndex,
+    startIndex + QUESTIONS_PER_PAGE,
+  );
 
   const stats = useMemo(() => {
     const totalQuestions = questions.length;
@@ -606,155 +636,210 @@ export default function Dashboard() {
         )}
 
         {!isLoading && !error && visibleQuestions.length > 0 && (
-          <div className={styles.questionList}>
-            {visibleQuestions.map((question, index) => {
-              const questionHash =
-                question.questionHash || question.question_hash;
+          <>
+            <div className={styles.questionList}>
+              {paginatedQuestions.map((question, index) => {
+                const questionHash =
+                  question.questionHash || question.question_hash;
 
-              const isYours = isOwnedByCurrentUser(question);
+                const isYours = isOwnedByCurrentUser(question);
 
-              const authorName = getAuthorName(
-                question,
-                isYours ? firstName || "You" : "Learner",
-              );
+                const authorName = getAuthorName(
+                  question,
+                  isYours ? firstName || "You" : "Learner",
+                );
 
-              const replyCount = getReplyCount(question);
+                const replyCount = getReplyCount(question);
 
-              const replyText = `${replyCount} ${
-                replyCount === 1 ? "reply" : "replies"
-              }`;
+                const replyText = `${replyCount} ${
+                  replyCount === 1 ? "reply" : "replies"
+                }`;
 
-              const createdAt = question.createdAt || question.created_at;
+                const createdAt = question.createdAt || question.created_at;
 
-              const excerpt = question.description || question.content || "";
+                const excerpt = question.description || question.content || "";
 
-              // Use the real database question ID for bookmarks.
-              const questionId =
-                question.question_id ??
-                question.questionId ??
-                question.id ??
-                null;
+                // Use the real database question ID for bookmarks.
+                const questionId =
+                  question.question_id ??
+                  question.questionId ??
+                  question.id ??
+                  null;
 
-              const isBookmarked =
-                questionId !== null &&
-                bookmarkedQuestionIds.has(String(questionId));
+                const isBookmarked =
+                  questionId !== null &&
+                  bookmarkedQuestionIds.has(String(questionId));
 
-              const isBookmarkLoading =
-                questionId !== null &&
-                bookmarkLoadingIds.has(String(questionId));
+                const isBookmarkLoading =
+                  questionId !== null &&
+                  bookmarkLoadingIds.has(String(questionId));
 
-              const isDeleteLoading = deletingQuestionHash === questionHash;
+                const isDeleteLoading = deletingQuestionHash === questionHash;
 
-              return (
-                <article
-                  key={questionHash || questionId || index}
-                  className={`${styles.questionItem} ${
-                    isYours ? styles.questionItemMine : ""
-                  }`}
-                  onClick={() => openQuestion(question)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      openQuestion(question);
-                    }
-                  }}
-                >
-                  <div
-                    className={styles.avatar}
-                    style={{
-                      backgroundColor: getAvatarColor(authorName),
+                return (
+                  <article
+                    key={questionHash || questionId || index}
+                    className={`${styles.questionItem} ${
+                      isYours ? styles.questionItemMine : ""
+                    }`}
+                    onClick={() => openQuestion(question)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openQuestion(question);
+                      }
                     }}
-                    aria-hidden="true"
                   >
-                    {getInitials(authorName)}
-                  </div>
+                    <div
+                      className={styles.avatar}
+                      style={{
+                        backgroundColor: getAvatarColor(authorName),
+                      }}
+                      aria-hidden="true"
+                    >
+                      {getInitials(authorName)}
+                    </div>
 
-                  <div className={styles.questionBody}>
-                    <div className={styles.questionTopRow}>
-                      <h3 className={styles.questionTitle}>
-                        {question.title || "Untitled Question"}
-                      </h3>
+                    <div className={styles.questionBody}>
+                      <div className={styles.questionTopRow}>
+                        <h3 className={styles.questionTitle}>
+                          {question.title || "Untitled Question"}
+                        </h3>
 
-                      {isYours && (
-                        <span className={styles.yoursTag}>YOURS</span>
-                      )}
+                        {isYours && (
+                          <span className={styles.yoursTag}>YOURS</span>
+                        )}
 
-                      <button
-                        type="button"
-                        disabled={!questionId || isBookmarkLoading}
-                        onClick={(e) => handleToggleBookmark(e, questionId)}
-                        onKeyDown={(e) => e.stopPropagation()}
-                        title={
-                          isBookmarked ? "Remove bookmark" : "Save bookmark"
-                        }
-                        aria-label={
-                          isBookmarked ? "Remove bookmark" : "Save bookmark"
-                        }
-                        style={{
-                          border: "none",
-                          background: "transparent",
-                          cursor: questionId ? "pointer" : "not-allowed",
-                          color: isBookmarked ? "orange" : "#6b7280",
-                          padding: "5px",
-                          marginLeft: "auto",
-                        }}
-                      >
-                        <Bookmark
-                          size={19}
-                          fill={isBookmarked ? "currentColor" : "none"}
-                        />
-                      </button>
-
-                      {isYours && (
                         <button
                           type="button"
-                          disabled={isDeleteLoading || !questionHash}
-                          onClick={(e) => handleDeleteQuestion(e, questionHash)}
+                          disabled={!questionId || isBookmarkLoading}
+                          onClick={(e) => handleToggleBookmark(e, questionId)}
                           onKeyDown={(e) => e.stopPropagation()}
-                          title="Delete question"
-                          aria-label="Delete question"
+                          title={
+                            isBookmarked ? "Remove bookmark" : "Save bookmark"
+                          }
+                          aria-label={
+                            isBookmarked ? "Remove bookmark" : "Save bookmark"
+                          }
                           style={{
                             border: "none",
                             background: "transparent",
-                            cursor: isDeleteLoading ? "wait" : "pointer",
-                            color: "#dc2626",
+                            cursor: questionId ? "pointer" : "not-allowed",
+                            color: isBookmarked ? "orange" : "#6b7280",
                             padding: "5px",
+                            marginLeft: "auto",
                           }}
                         >
-                          {isDeleteLoading ? "Deleting..." : "Delete"}
+                          <Bookmark
+                            size={19}
+                            fill={isBookmarked ? "currentColor" : "none"}
+                          />
                         </button>
+
+                        {isYours && (
+                          <button
+                            type="button"
+                            disabled={isDeleteLoading || !questionHash}
+                            onClick={(e) =>
+                              handleDeleteQuestion(e, questionHash)
+                            }
+                            onKeyDown={(e) => e.stopPropagation()}
+                            title="Delete question"
+                            aria-label="Delete question"
+                            style={{
+                              border: "none",
+                              background: "transparent",
+                              cursor: isDeleteLoading ? "wait" : "pointer",
+                              color: "#dc2626",
+                              padding: "5px",
+                            }}
+                          >
+                            {isDeleteLoading ? "Deleting..." : "Delete"}
+                          </button>
+                        )}
+                      </div>
+
+                      {excerpt && (
+                        <p className={styles.questionExcerpt}>{excerpt}</p>
                       )}
-                    </div>
 
-                    {excerpt && (
-                      <p className={styles.questionExcerpt}>{excerpt}</p>
-                    )}
-
-                    <div className={styles.questionMeta}>
-                      <span className={styles.metaItem}>
-                        <MessageSquare size={13} />
-                        {replyText}
-                      </span>
-
-                      {createdAt && (
+                      <div className={styles.questionMeta}>
                         <span className={styles.metaItem}>
-                          <Clock size={13} />
-                          {formatRelativeTime(createdAt)}
+                          <MessageSquare size={13} />
+                          {replyText}
                         </span>
-                      )}
 
-                      <span className={styles.metaItem}>
-                        <User size={13} />
-                        {authorName}
-                      </span>
+                        {createdAt && (
+                          <span className={styles.metaItem}>
+                            <Clock size={13} />
+                            {formatRelativeTime(createdAt)}
+                          </span>
+                        )}
+
+                        <span className={styles.metaItem}>
+                          <User size={13} />
+                          {authorName}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Previous and Next buttons only */}
+            {totalPages > 1 && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  gap: "12px",
+                  marginTop: "24px",
+                  padding: "16px 0",
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={safeCurrentPage === 1}
+                  onClick={() => setCurrentPage(safeCurrentPage - 1)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: "6px",
+                    border: "none",
+                    backgroundColor: "#f97316",
+                    color: "#ffffff",
+                    cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
+                    opacity: safeCurrentPage === 1 ? 0.5 : 1,
+                  }}
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  disabled={safeCurrentPage === totalPages}
+                  onClick={() => setCurrentPage(safeCurrentPage + 1)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: "6px",
+                    border: "none",
+                    backgroundColor: "#f97316",
+                    color: "#ffffff",
+                    cursor:
+                      safeCurrentPage === totalPages
+                        ? "not-allowed"
+                        : "pointer",
+                    opacity: safeCurrentPage === totalPages ? 0.5 : 1,
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </main>
