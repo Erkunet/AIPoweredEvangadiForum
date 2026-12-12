@@ -4,15 +4,12 @@ import mysql from "mysql2/promise";
 
 // Database connection pool
 export const db = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 8889),
-  user: process.env.DB_USER || 'forum',
-  password: process.env.DB_PASSWORD ?? process.env.DB_PASS ?? '',
-  database: process.env.DB_BASE||Ai-powered-forum-project,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+  host: process.env.DB_HOST || "localhost",
+  user: process.env.DB_USER || "",
+  password: process.env.DB_PASS || "",
+  database: process.env.DB_NAME || "evangadi-forum",
 });
+
 const ensureParams = (params) => {
   if (params === undefined || params === null) {
     throw new Error("SQL parameters are required");
