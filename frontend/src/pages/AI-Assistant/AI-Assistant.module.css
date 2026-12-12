@@ -1,0 +1,71 @@
+.chatContainer {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--background, #f8fafc);
+}
+
+.chatBox {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.message {
+  padding: 10px 15px;
+  border-radius: 12px;
+  max-width: 80%;
+}
+
+.user {
+  background: var(--primary, #f97316);
+  color: white;
+  align-self: flex-end;
+}
+
+.ai {
+  background: var(--surface-container-low, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+  align-self: flex-start;
+}
+
+.inputArea {
+  display: flex;
+  padding: 10px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  background: white;
+}
+
+.inputArea input {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 4px;
+}
+
+.inputArea button {
+  margin-left: 10px;
+  padding: 10px 20px;
+  background: var(--primary, #f97316);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.emptyState { margin: auto; max-width: 440px; text-align: center; color: #64748b; font-size: 14px; line-height: 1.6; }
+.loading { align-self: flex-start; color: #64748b; font-size: 13px; padding: 8px 12px; }
+.error { margin: 0; padding: 8px 14px; color: #b91c1c; background: #fef2f2; font-size: 13px; }
+.inputArea { align-items: flex-end; gap: 10px; }
+.inputArea textarea { flex: 1; min-width: 0; resize: vertical; min-height: 44px; max-height: 140px; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.inputArea button { margin: 0; min-height: 42px; }
+.message :global(p) { margin: 0 0 10px; }
+.message :global(p:last-child) { margin-bottom: 0; }
+.message :global(pre) { overflow-x: auto; max-width: 100%; padding: 12px; border-radius: 8px; background: #0f172a; color: #e2e8f0; }
+.message :global(code) { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .message { max-width: 94%; } .inputArea { flex-direction: column; align-items: stretch; } .inputArea button { margin: 0; } }

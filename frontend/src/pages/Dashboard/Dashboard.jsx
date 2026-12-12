@@ -789,55 +789,39 @@ export default function Dashboard() {
               })}
             </div>
 
-            {/* Previous and Next buttons only */}
             {totalPages > 1 && (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  gap: "12px",
-                  marginTop: "24px",
-                  padding: "16px 0",
-                }}
-              >
+              <nav className={styles.pagination} aria-label="Question pages">
                 <button
                   type="button"
+                  className={styles.paginationNav}
                   disabled={safeCurrentPage === 1}
-                  onClick={() => setCurrentPage(safeCurrentPage - 1)}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    border: "none",
-                    backgroundColor: "#f97316",
-                    color: "#ffffff",
-                    cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
-                    opacity: safeCurrentPage === 1 ? 0.5 : 1,
-                  }}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                 >
-                  Previous
+                  <span aria-hidden="true">‹</span> Prev
                 </button>
-
+                <div className={styles.paginationPages}>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`${styles.paginationPage} ${safeCurrentPage === page ? styles.paginationPageActive : ""}`}
+                      aria-current={safeCurrentPage === page ? "page" : undefined}
+                      aria-label={`Page ${page}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
+                  className={styles.paginationNav}
                   disabled={safeCurrentPage === totalPages}
-                  onClick={() => setCurrentPage(safeCurrentPage + 1)}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    border: "none",
-                    backgroundColor: "#f97316",
-                    color: "#ffffff",
-                    cursor:
-                      safeCurrentPage === totalPages
-                        ? "not-allowed"
-                        : "pointer",
-                    opacity: safeCurrentPage === totalPages ? 0.5 : 1,
-                  }}
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                 >
-                  Next
+                  Next <span aria-hidden="true">›</span>
                 </button>
-              </div>
+              </nav>
             )}
           </>
         )}

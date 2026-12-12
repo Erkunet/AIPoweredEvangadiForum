@@ -141,6 +141,7 @@ import {
   FileText,
   Bookmark,
   Settings,
+  Bot,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./Sidebar.module.css";
@@ -150,6 +151,7 @@ const NAV_ITEMS = [
   { icon: MessageSquare, label: "Your Topics", path: "/my-questions" },
   { icon: Bookmark, label: "Bookmarks", path: "/bookmarks" },
   { icon: FileText, label: "Knowledge Base", path: "/rag-documents" },
+  { icon: Bot, label: "AI Assistant", path: "/ai-assistant" },
   { icon: Settings, label: "Profile Settings", path: "/profile" },
 ];
 
