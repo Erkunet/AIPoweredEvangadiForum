@@ -190,3 +190,20 @@ CREATE TABLE `notifications` (
 
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+
+// new table user
+
+ALTER TABLE users
+ADD COLUMN role ENUM('admin', 'student')
+NOT NULL DEFAULT 'student'
+AFTER password_hash;
+
+// update user
+UPDATE users
+SET role = 'admin'
+WHERE email = 'habibaali5@gmail.com';
+
+//verify user roles
+SELECT user_id, first_name, email, role
+FROM users;

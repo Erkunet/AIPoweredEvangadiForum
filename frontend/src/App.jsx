@@ -2,7 +2,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 
 import Layout from "./components/Layout/Layout";
@@ -17,6 +17,22 @@ import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import Bookmarks from "./pages/bookmarks/Bookmark";
 import ProfileSettings from "./pages/ProfileSettings/ProfileSettings";
+import Reports from "./pages/Reports/Reports";
+import AdminQuestions from "./pages/AdminQuestions/AdminQuestions";
+
+function AdminRoute({ children }) {
+  const { isAdmin, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
+
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
 
 function App() {
   return (
@@ -89,6 +105,29 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProfileSettings />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin-only routes */}
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute>
+                    <AdminRoute>
+                      <Reports />
+                    </AdminRoute>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/admin/questions"
+                element={
+                  <ProtectedRoute>
+                    <AdminRoute>
+                      <AdminQuestions />
+                    </AdminRoute>
                   </ProtectedRoute>
                 }
               />

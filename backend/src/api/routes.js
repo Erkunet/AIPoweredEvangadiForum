@@ -5,6 +5,7 @@ import answerRoutes from "./Answer/routes/answer.routes.js";
 import ragRoutes from "./rag/routes/rag.routes.js";
 import bookmarkRoutes from "./bookmark/routes/bookmark.routes.js";
 import profileRoutes from "./profile/routes/profile.routes.js";
+import reportRoutes from "./reports/routes/report.routes.js";
 
 // NEW: Notification routes
 import notificationRoutes from "./notification/routes/notification.routes.js";
@@ -26,3 +27,6 @@ mainRouter.use("/profile", profileRoutes);
 
 // NEW: Notification routes
 mainRouter.use("/notifications", notificationRoutes);
+
+// new Admin Reporting and Analytics
+mainRouter.use("/reports", reportRoutes);

@@ -32,6 +32,8 @@ import {
 
 import styles from "./Dashboard.module.css";
 
+const QUESTIONS_PER_PAGE = 10;
+
 function getInitials(nameOrEmail = "") {
   const cleaned = String(nameOrEmail || "").trim();
   if (!cleaned) return "EF";
@@ -91,7 +93,10 @@ function formatRelativeTime(dateInput) {
 
   for (const unit of units) {
     if (Math.abs(seconds) >= unit.seconds) {
-      return formatter.format(Math.round(seconds / unit.seconds), unit.name);
+      return formatter.format(
+        Math.round(seconds / unit.seconds),
+        unit.name,
+      );
     }
   }
 
@@ -147,26 +152,37 @@ export default function Dashboard() {
   const filterParam = searchParams.get("filter") || "";
 
   const [questions, setQuestions] = useState([]);
+  const [paginationMeta, setPaginationMeta] = useState({
+    total: 0,
+    totalPages: 0,
+    currentPage: 1,
+    limit: QUESTIONS_PER_PAGE,
+  });
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const QUESTIONS_PER_PAGE = 5;
-
   // Bookmark states
-  const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState(new Set());
-
+  const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState(
+    new Set(),
+  );
   const [bookmarkLoadingIds, setBookmarkLoadingIds] = useState(new Set());
-
   const [bookmarkError, setBookmarkError] = useState("");
 
   // Delete question states
   const [deletingQuestionHash, setDeletingQuestionHash] = useState(null);
   const [deleteError, setDeleteError] = useState("");
 
-  // Load questions
+  // Reset pagination when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [urlQuery, semanticQuery, filterParam]);
+
+  // Load questions using backend pagination
   useEffect(() => {
     let isMounted = true;
 
@@ -176,21 +192,65 @@ export default function Dashboard() {
 
       try {
         let result;
+        let fetchedQuestions;
 
         if (semanticQuery) {
+          // Semantic search keeps its existing endpoint.
           result = await searchQuestionsSemantic(semanticQuery);
-        } else if (urlQuery) {
-          result = await getQuestions({ search: urlQuery });
-        } else {
-          result = await getQuestions();
-        }
+          fetchedQuestions = getQuestionsFromResponse(result);
 
-        if (isMounted) {
-          setQuestions(getQuestionsFromResponse(result));
+          if (isMounted) {
+            setQuestions(fetchedQuestions);
+
+            setPaginationMeta({
+              total: fetchedQuestions.length,
+              totalPages: Math.ceil(
+                fetchedQuestions.length / QUESTIONS_PER_PAGE,
+              ),
+              currentPage,
+              limit: QUESTIONS_PER_PAGE,
+            });
+          }
+        } else {
+          // Normal search and Your Topics use database pagination.
+          result = await getQuestions({
+            search: urlQuery,
+            mine: filterParam === "yours",
+            page: currentPage,
+            limit: QUESTIONS_PER_PAGE,
+          });
+
+          fetchedQuestions = getQuestionsFromResponse(result);
+
+          if (isMounted) {
+            setQuestions(fetchedQuestions);
+
+            const meta = result?.meta || {};
+
+            const serverPage = Number(meta.currentPage || currentPage);
+
+            setPaginationMeta({
+              total: Number(meta.total || 0),
+              totalPages: Number(meta.totalPages || 0),
+              currentPage: serverPage,
+              limit: Number(meta.limit || QUESTIONS_PER_PAGE),
+            });
+
+            // Keep the displayed page synchronized with the backend.
+            if (serverPage !== currentPage) {
+              setCurrentPage(serverPage);
+            }
+          }
         }
       } catch (err) {
         if (isMounted) {
           setQuestions([]);
+          setPaginationMeta({
+            total: 0,
+            totalPages: 0,
+            currentPage: 1,
+            limit: QUESTIONS_PER_PAGE,
+          });
 
           setError(
             err?.response?.data?.message ||
@@ -211,7 +271,7 @@ export default function Dashboard() {
     return () => {
       isMounted = false;
     };
-  }, [urlQuery, semanticQuery]);
+  }, [urlQuery, semanticQuery, filterParam, currentPage, refreshKey]);
 
   // Load the user's existing bookmarks
   useEffect(() => {
@@ -291,46 +351,41 @@ export default function Dashboard() {
     return String(ownerId) === String(currentUserId);
   };
 
+  // Your Topics is filtered by the backend for normal questions.
+  // Semantic search retains the previous client-side ownership filter.
   const visibleQuestions = useMemo(() => {
-    const base =
-      filterParam === "yours"
-        ? questions.filter(isOwnedByCurrentUser)
-        : questions;
+    let base = questions;
+
+    if (semanticQuery && filterParam === "yours") {
+      base = base.filter(isOwnedByCurrentUser);
+    }
 
     if (sortOrder === "oldest") {
       return [...base].reverse();
     }
 
     return base;
-  }, [questions, filterParam, sortOrder, currentUserId]);
+  }, [questions, filterParam, sortOrder, currentUserId, semanticQuery]);
 
-  // Reset to page 1 when search, filter, or sorting changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [urlQuery, semanticQuery, filterParam, sortOrder]);
+  // Server pagination for normal questions.
+  // Semantic search results are paginated locally.
+  const totalPages = semanticQuery
+    ? Math.ceil(visibleQuestions.length / QUESTIONS_PER_PAGE)
+    : paginationMeta.totalPages;
 
-  // Calculate the total number of pages
-  const totalPages = Math.ceil(
-    visibleQuestions.length / QUESTIONS_PER_PAGE,
-  );
-
-  // Keep the current page valid after deleting questions
   const safeCurrentPage = Math.min(
     currentPage,
     Math.max(totalPages, 1),
   );
 
-  // Calculate the starting index of the current page
-  const startIndex = (safeCurrentPage - 1) * QUESTIONS_PER_PAGE;
-
-  // Display only five questions on the current page
-  const paginatedQuestions = visibleQuestions.slice(
-    startIndex,
-    startIndex + QUESTIONS_PER_PAGE,
-  );
+  const paginatedQuestions = semanticQuery
+    ? visibleQuestions.slice(
+        (safeCurrentPage - 1) * QUESTIONS_PER_PAGE,
+        safeCurrentPage * QUESTIONS_PER_PAGE,
+      )
+    : visibleQuestions;
 
   const stats = useMemo(() => {
-    const totalQuestions = questions.length;
     let totalReplies = 0;
     let unanswered = 0;
     let yours = 0;
@@ -345,12 +400,23 @@ export default function Dashboard() {
     }
 
     return {
-      totalQuestions,
+      totalQuestions: semanticQuery
+        ? visibleQuestions.length
+        : paginationMeta.total,
       totalReplies,
       unanswered,
-      yours,
+      yours: filterParam === "yours" && !semanticQuery
+        ? paginationMeta.total
+        : yours,
     };
-  }, [questions, currentUserId]);
+  }, [
+    questions,
+    currentUserId,
+    paginationMeta.total,
+    filterParam,
+    semanticQuery,
+    visibleQuestions.length,
+  ]);
 
   const openQuestion = (item) => {
     const questionHash =
@@ -438,13 +504,8 @@ export default function Dashboard() {
     try {
       await deleteQuestion(questionHash);
 
-      // Remove the deleted question from the dashboard
-      setQuestions((previous) =>
-        previous.filter(
-          (question) =>
-            (question.questionHash || question.question_hash) !== questionHash,
-        ),
-      );
+      // Reload the current page so the next question can fill the empty space.
+      setRefreshKey((previous) => previous + 1);
     } catch (err) {
       setDeleteError(
         err?.response?.data?.message ||
@@ -542,8 +603,8 @@ export default function Dashboard() {
             <hr className={styles.divider} />
 
             <p className={styles.snapshotCaption}>
-              Figures below describe the newest threads in this feed (up to 100
-              from the API).
+              Question total is for all matching database records. Replies,
+              unanswered, and yours describe the currently loaded page.
             </p>
 
             <div className={styles.statsGrid}>
@@ -563,7 +624,9 @@ export default function Dashboard() {
 
               <div className={styles.statCard}>
                 <span className={styles.statLabel}>Unanswered</span>
-                <strong className={styles.statValue}>{stats.unanswered}</strong>
+                <strong className={styles.statValue}>
+                  {stats.unanswered}
+                </strong>
               </div>
 
               <div className={styles.statCard}>
@@ -589,7 +652,9 @@ export default function Dashboard() {
             className={styles.newestBadge}
             style={{ border: "none", cursor: "pointer" }}
             onClick={() =>
-              setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))
+              setSortOrder((prev) =>
+                prev === "newest" ? "oldest" : "newest",
+              )
             }
           >
             {sortOrder === "newest" ? "NEWEST THREADS" : "OLDEST THREADS"}
@@ -674,7 +739,8 @@ export default function Dashboard() {
                   questionId !== null &&
                   bookmarkLoadingIds.has(String(questionId));
 
-                const isDeleteLoading = deletingQuestionHash === questionHash;
+                const isDeleteLoading =
+                  deletingQuestionHash === questionHash;
 
                 return (
                   <article
@@ -715,13 +781,19 @@ export default function Dashboard() {
                         <button
                           type="button"
                           disabled={!questionId || isBookmarkLoading}
-                          onClick={(e) => handleToggleBookmark(e, questionId)}
+                          onClick={(e) =>
+                            handleToggleBookmark(e, questionId)
+                          }
                           onKeyDown={(e) => e.stopPropagation()}
                           title={
-                            isBookmarked ? "Remove bookmark" : "Save bookmark"
+                            isBookmarked
+                              ? "Remove bookmark"
+                              : "Save bookmark"
                           }
                           aria-label={
-                            isBookmarked ? "Remove bookmark" : "Save bookmark"
+                            isBookmarked
+                              ? "Remove bookmark"
+                              : "Save bookmark"
                           }
                           style={{
                             border: "none",
@@ -789,7 +861,7 @@ export default function Dashboard() {
               })}
             </div>
 
-            {/* Previous and Next buttons only */}
+            {/* Previous and Next buttons */}
             {totalPages > 1 && (
               <div
                 style={{
@@ -803,7 +875,7 @@ export default function Dashboard() {
               >
                 <button
                   type="button"
-                  disabled={safeCurrentPage === 1}
+                  disabled={safeCurrentPage === 1 || isLoading}
                   onClick={() => setCurrentPage(safeCurrentPage - 1)}
                   style={{
                     padding: "8px 16px",
@@ -811,8 +883,11 @@ export default function Dashboard() {
                     border: "none",
                     backgroundColor: "#f97316",
                     color: "#ffffff",
-                    cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
-                    opacity: safeCurrentPage === 1 ? 0.5 : 1,
+                    cursor:
+                      safeCurrentPage === 1 || isLoading
+                        ? "not-allowed"
+                        : "pointer",
+                    opacity: safeCurrentPage === 1 || isLoading ? 0.5 : 1,
                   }}
                 >
                   Previous
@@ -820,7 +895,9 @@ export default function Dashboard() {
 
                 <button
                   type="button"
-                  disabled={safeCurrentPage === totalPages}
+                  disabled={
+                    safeCurrentPage === totalPages || isLoading
+                  }
                   onClick={() => setCurrentPage(safeCurrentPage + 1)}
                   style={{
                     padding: "8px 16px",
@@ -829,10 +906,11 @@ export default function Dashboard() {
                     backgroundColor: "#f97316",
                     color: "#ffffff",
                     cursor:
-                      safeCurrentPage === totalPages
+                      safeCurrentPage === totalPages || isLoading
                         ? "not-allowed"
                         : "pointer",
-                    opacity: safeCurrentPage === totalPages ? 0.5 : 1,
+                    opacity:
+                      safeCurrentPage === totalPages || isLoading ? 0.5 : 1,
                   }}
                 >
                   Next

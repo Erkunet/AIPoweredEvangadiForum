@@ -40,13 +40,16 @@ export const createQuestionController = async (req, res, next) => {
 // T-10: LIST Questions Controller  // YOHANNES
 export const getQuestionsController = async (req, res, next) => {
   try {
-    const { search, mine } = req.query;
+    const { search, mine, page = 1,
+      limit = 10, } = req.query;
     const userId = req.user.id;
 
     const result = await getQuestionsService({
       search,
       mine: mine === "true",
       userId,
+      page: Number(page),
+      limit: Number(limit),
     });
 
     res.status(StatusCodes.OK).json({
@@ -58,9 +61,9 @@ export const getQuestionsController = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-};
+};                 
 
-// T-17 AI DRAFT CONTROLLER  //HABIBA 
+// T-17 AI DRAFT CONTROLLER  //HABIBA
 export const generateQuestionDraftCoachController = async (req, res, next) => {
   try {
     // 1. Extract title and content from the request
@@ -136,7 +139,6 @@ export const getSimilarQuestionsController = async (req, res, next) => {
   }
 };
 
-
 // T-10: get single Question Controller  //BERHANU
 export const getSingleQuestionController = async (req, res, next) => {
   try {
@@ -202,7 +204,7 @@ export const updateQuestionController = async (req, res, next) => {
   }
 };
 
- // T-26: Delete Question Controller   //ADDITIONAL FEATURES BY ERKU
+// T-26: Delete Question Controller   //ADDITIONAL FEATURES BY ERKU
 export const deleteQuestionController = async (req, res, next) => {
   try {
     // 1. Get question hash from URL parameters
@@ -210,11 +212,12 @@ export const deleteQuestionController = async (req, res, next) => {
 
     // 2. Get logged-in user's ID
     const userId = req.user.id;
-
+    const role = req.user.role;
     // 3. Call delete question service
     const result = await deleteQuestionService({
       questionHash,
       userId,
+      role,
     });
 
     // 4. Send successful response
