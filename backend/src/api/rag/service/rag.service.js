@@ -201,7 +201,6 @@ export const searchInDocumentService = async ({
   if (documents.length === 0) {
     throw new NotFoundError("Document not found.");
   }
-
   // 2. Check whether document processing is complete
   if (documents[0].status !== "ready") {
     throw new BadRequestError("Document is not ready for searching.");
