@@ -561,7 +561,7 @@ export const getSingleQuestionService = async (questionHash) => {
      LIMIT 1`,
     [questionHash],
   );
-
+  
   // 2. Check whether the question exists
   if (questionRows.length === 0) {
     throw new NotFoundError("Question not found.");
