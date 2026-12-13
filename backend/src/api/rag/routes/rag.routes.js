@@ -60,7 +60,6 @@ router.post(
   queryDocumentValidation,
   queryDocumentController,
 );
-
 // Delete a RAG document    //YOHANNES
 router.delete(
   "/documents/:documentId",
@@ -68,4 +67,5 @@ router.delete(
   documentIdParamValidation,
   deleteDocumentController,
 );
+
 export default router;
