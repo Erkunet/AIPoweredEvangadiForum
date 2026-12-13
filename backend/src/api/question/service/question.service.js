@@ -39,7 +39,7 @@ export const createQuestionWithVectorService = async ({
     });
 
     // Select the embedding model
-    const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+    const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
 
     // Generate an embedding using the question title
     const response = await gemini.models.embedContent({
@@ -200,7 +200,6 @@ export const getQuestionsService = async ({
     },
   };
 };
-
 
 // T-11: Calculate Cosine Similarity  FUNCTION
 const calculateCosineSimilarity = (vectorA, vectorB) => {
@@ -386,7 +385,7 @@ export const searchQuestionsSemanticService = async ({
 export const getSimilarQuestionsService = async ({
   questionHash,
   k = 5,
-  threshold = Number(process.env.RECOMMEND_THRESHOLD || 0.75),
+  threshold = Number(process.env.RECOMMEND_THRESHOLD || 0.5),
 }) => {
   // 1. Find the source question and its ready embedding
   const sourceRows = await safeExecute(
@@ -629,7 +628,7 @@ export const getSingleQuestionService = async (questionHash) => {
   };
 };
 
-// T-25: Update Question Service   // ADDITIONAL FEATURE BY ERKU
+// T-25: Update Question Service   // ADDITIONAL FEATURE
 export const updateQuestionService = async ({
   questionHash,
   title,
@@ -729,7 +728,7 @@ export const updateQuestionService = async ({
   };
 };
 
-// T-26: Delete Question Service    //ERKU
+// T-26: Delete Question Service    // ADDITIONAL FEATURE
 export const deleteQuestionService = async ({ questionHash, userId, role }) => {
   const questionRows = await safeExecute(
     `SELECT question_id, user_id

@@ -80,7 +80,7 @@ router.get(
   getSingleQuestionController,
 );
 
-// T-25: Update Question  //ERKU
+// T-25: Update Question  //ADDITIONAL FEATURE
 router.put(
   "/:questionHash",
   authenticateUser,
@@ -88,7 +88,7 @@ router.put(
   updateQuestionController,
 );
 
-// T-26: Delete Question    //ERKU
+// T-26: Delete Question    //ADDITIONAL FEATURE
 router.delete(
   "/:questionHash",
   authenticateUser,

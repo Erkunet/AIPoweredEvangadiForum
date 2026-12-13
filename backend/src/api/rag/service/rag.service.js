@@ -239,7 +239,7 @@ export const searchInDocumentService = async ({
   console.log("Number of document chunks:", chunkVectors.length);
 
   // 5. Calculate similarity scores
-  const threshold = Number(process.env.RAG_SEARCH_THRESHOLD || 0.75);
+  const threshold = Number(process.env.RAG_SEARCH_THRESHOLD || 0.5);
 
   console.log("Current threshold:", threshold);
 
