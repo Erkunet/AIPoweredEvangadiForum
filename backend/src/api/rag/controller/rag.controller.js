@@ -32,7 +32,7 @@ export const searchInDocumentController = async (req, res) => {
     searchQuery: req.query.query,
     k: Number(req.query.k) || 5,
   });
-es.status(200).json({
+res.status(200).json({
     success: true,
     message: "Ranked chunk excerpts",
     data: result,

@@ -30,7 +30,7 @@ export const checkUserExists = async (email) => {
 
 /**
  * Registers a new user.
- * Every newly registered user receives the student role.
+ * Every newly registered user receives the user role.
  */
 export const registerService = async ({
   firstName,
@@ -63,7 +63,7 @@ export const registerService = async ({
       lastName,
       normalizedEmail,
       hashedPassword,
-      "student",
+      "user",
     ]);
   } catch (error) {
     if (error?.code === "ER_DUP_ENTRY") {
@@ -78,7 +78,7 @@ export const registerService = async ({
     firstName,
     lastName,
     email: normalizedEmail,
-    role: "student",
+    role: "user",
   };
 };
 

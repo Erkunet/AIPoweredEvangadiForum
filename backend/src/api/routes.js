@@ -6,7 +6,7 @@ import ragRoutes from "./rag/routes/rag.routes.js";
 import bookmarkRoutes from "./bookmark/routes/bookmark.routes.js";
 import profileRoutes from "./profile/routes/profile.routes.js";
 import aiAssistantRoutes from "./ai-assistant/routes/ai-assistant.routes.js";
-
+import reportRoutes from "./reports/routes/report.routes.js";
 import notificationRoutes from "./notification/routes/notification.routes.js";
 
 export const mainRouter = express.Router();
@@ -27,7 +27,7 @@ mainRouter.use("/profile", profileRoutes);
 // NEW: Notification routes
 mainRouter.use("/notifications", notificationRoutes);
 
-
+mainRouter.use("/reports", reportRoutes);
 
 /** AI Assistant — floating chat widget that answers user questions. */
 mainRouter.use("/ai-assistant", aiAssistantRoutes);

@@ -746,7 +746,7 @@ export const deleteQuestionService = async ({ questionHash, userId, role }) => {
   const question = questionRows[0];
 
   // Admin can delete any question.
-  // Student can delete only their own question.
+  // user can delete only their own question.
   if (role !== "admin" && Number(question.user_id) !== Number(userId)) {
     throw new ForbiddenError("You are not allowed to delete this question.");
   }

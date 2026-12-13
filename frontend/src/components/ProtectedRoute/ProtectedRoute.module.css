@@ -1,6 +1,6 @@
 /**
  * Full-screen loading state while AuthContext checks localStorage / session.
- * Keeps spinner styles out of JSX so students can tweak animation in one place.
+ * Keeps spinner styles out of JSX so user can tweak animation in one place.
  */
 
 .protectedRoute__screen {

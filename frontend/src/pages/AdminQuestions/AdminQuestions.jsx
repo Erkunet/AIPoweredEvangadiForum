@@ -31,7 +31,7 @@ function getAuthorName(item) {
     item?.author ||
     item?.author_name ||
     item?.user_name ||
-    "Student"
+    "user"
   );
 }
 
@@ -117,7 +117,7 @@ export default function AdminQuestions() {
     if (!questionHash || deletingHash) return;
 
     const confirmed = window.confirm(
-      "Are you sure you want to delete this student's question?",
+      "Are you sure you want to delete this user's question?",
     );
 
     if (!confirmed) return;
@@ -161,7 +161,7 @@ export default function AdminQuestions() {
         <h1 className={styles.title}>Questions Management</h1>
 
         <p className={styles.subtitle}>
-          View and manage questions posted by all students.
+          View and manage questions posted by all users.
         </p>
 
         <div className={styles.statsGrid}>
@@ -181,7 +181,7 @@ export default function AdminQuestions() {
         <header className={styles.header}>
           <div>
             <h2>All Questions</h2>
-            <p>Review student discussions and manage inappropriate content.</p>
+            <p>Review discussions and manage inappropriate content.</p>
           </div>
 
           <button
