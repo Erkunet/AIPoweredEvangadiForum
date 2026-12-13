@@ -293,7 +293,7 @@ export const queryDocumentService = async ({ documentId, userId, query }) => {
     [documentId, userId],
   );
 
-  if (documents.length === 0) {
+   if (documents.length === 0) {
     throw new NotFoundError("Document not found.");
   }
 
