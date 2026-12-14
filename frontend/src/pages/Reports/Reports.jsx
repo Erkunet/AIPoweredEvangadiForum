@@ -26,7 +26,7 @@ const REPORTS = {
   users: reportService.users,
   activity: reportService.activity,
   topAnswers: reportService.topAnswers,
-  comments: reportService.comments,
+  bookmarks: reportService.topBookmarkedQuestions,
 };
 
 /* ==========================================
@@ -290,7 +290,7 @@ export default function Reports() {
       }));
 
       try {
-        const data = await reportService.leastVotedAnswers(unansweredPage);
+        const data = await reportService.unansweredQuestions(unansweredPage);
 
         if (cancelled) return;
 
@@ -329,7 +329,7 @@ export default function Reports() {
 
   const topAnswers = reports.topAnswers.data || [];
 
-  const bookmarkedQuestions = reports.comments.data || [];
+  const bookmarkedQuestions = reports.bookmarks.data || [];
 
   const unansweredQuestions = unansweredReport.data?.questions || [];
 
@@ -357,6 +357,12 @@ export default function Reports() {
       value: overview.totalUsers,
       icon: Users,
       color: "orange",
+    },
+    {
+      label: "Administrators",
+      value: overview.totalAdmins,
+      icon: Users,
+      color: "blue",
     },
     {
       label: "Total Questions",
@@ -622,12 +628,10 @@ export default function Reports() {
         icon={HelpCircle}
         report={unansweredReport}
       >
-        <div style={{ marginBottom: "16px" }}>
-          <p>
-            Total unanswered questions:{" "}
-            <strong>{formatNumber(pagination.totalItems ?? 0)}</strong>
-          </p>
-        </div>
+        <p className={styles.paginationSummary}>
+          Total unanswered questions: {" "}
+          <strong>{formatNumber(pagination.totalItems ?? 0)}</strong>
+        </p>
 
         <QuestionsTable
           rows={unansweredQuestions}
@@ -637,58 +641,30 @@ export default function Reports() {
         />
 
         {Number(pagination.totalItems) > 0 && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-              flexWrap: "wrap",
-              marginTop: "20px",
-            }}
-          >
+          <nav className={styles.pagination} aria-label="Unanswered questions pages">
             <button
               type="button"
-              disabled={unansweredReport.loading || pagination.currentPage <= 1}
-              onClick={() =>
-                setUnansweredPage((previous) => Math.max(1, previous - 1))
-              }
-              style={{
-                backgroundColor: "orange",
-                color: "white",
-                border: "none",
-                padding: "8px 16px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}
+              className={styles.pageButton}
+              disabled={unansweredReport.loading || !pagination.hasPreviousPage}
+              onClick={() => setUnansweredPage((page) => Math.max(1, page - 1))}
             >
               Previous
             </button>
 
-            <span>
+            <span className={styles.pageStatus} aria-live="polite">
               Page <strong>{pagination.currentPage}</strong> of{" "}
               <strong>{pagination.totalPages}</strong>
             </span>
 
             <button
               type="button"
-              disabled={
-                unansweredReport.loading ||
-                pagination.currentPage >= pagination.totalPages
-              }
-              onClick={() => setUnansweredPage((previous) => previous + 1)}
-              style={{
-                backgroundColor: "orange",
-                color: "white",
-                border: "none",
-                padding: "8px 16px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}
+              className={styles.pageButton}
+              disabled={unansweredReport.loading || !pagination.hasNextPage}
+              onClick={() => setUnansweredPage((page) => page + 1)}
             >
               Next
             </button>
-          </div>
+          </nav>
         )}
       </ReportPanel>
 
@@ -697,7 +673,7 @@ export default function Reports() {
       <ReportPanel
         title="Top 10 Most-Bookmarked Questions"
         icon={Bookmark}
-        report={reports.comments}
+        report={reports.bookmarks}
       >
         <QuestionsTable
           rows={bookmarkedQuestions}

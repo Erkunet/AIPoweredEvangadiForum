@@ -1,66 +1,44 @@
 import {
   getReportOverviewService,
   getTopAnswersService,
-  getLeastVotedAnswersService,
+  getUnansweredQuestionsService,
   getUserAnalyticsService,
   getActivityAnalyticsService,
-  getCommentAnalyticsService,
+  getTopBookmarkedQuestionsService,
 } from "../service/report.service.js";
 
-/* ======================================
-   REUSABLE CONTROLLER WRAPPER
-====================================== */
-
-const sendReport = (service) => {
-  return async (req, res, next) => {
-    try {
-      const data = await service();
-
-      return res.status(200).json({
-        success: true,
-        data,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
-};
-
-/* ======================================
-   REPORT CONTROLLERS
-====================================== */
-
-// 1. Dashboard overview
-export const getReportOverviewController = sendReport(getReportOverviewService);
-
-// 2. Top 10 most answered questions
-export const getTopAnswersController = sendReport(getTopAnswersService);
-
-// 3. Unanswered questions with pagination
-export const getLeastVotedAnswersController = async (req, res, next) => {
+const sendReport = (service) => async (req, res, next) => {
   try {
-    const page = Number.parseInt(req.query.page, 10) || 1;
-
-    const data = await getLeastVotedAnswersService(page);
-
-    return res.status(200).json({
-      success: true,
-      data,
-    });
+    const data = await service();
+    return res.status(200).json({ success: true, data });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// 4. Monthly user registrations
+export const getReportOverviewController = sendReport(getReportOverviewService);
+export const getTopAnswersController = sendReport(getTopAnswersService);
 export const getUserAnalyticsController = sendReport(getUserAnalyticsService);
-
-// 5. Monthly forum activity
-export const getActivityAnalyticsController = sendReport(
-  getActivityAnalyticsService,
+export const getActivityAnalyticsController = sendReport(getActivityAnalyticsService);
+export const getTopBookmarkedQuestionsController = sendReport(
+  getTopBookmarkedQuestionsService,
 );
 
-// 6. Top 10 most bookmarked questions
-export const getCommentAnalyticsController = sendReport(
-  getCommentAnalyticsService,
-);
+export const getUnansweredQuestionsController = async (req, res, next) => {
+  try {
+    const rawPage = req.query.page ?? "1";
+    const page = Number(rawPage);
+
+    if (!Number.isSafeInteger(page) || page < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Page must be a positive integer.",
+      });
+    }
+
+    const data = await getUnansweredQuestionsService(page);
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+};

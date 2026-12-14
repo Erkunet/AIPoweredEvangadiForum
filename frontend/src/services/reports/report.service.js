@@ -1,48 +1,43 @@
 import { apiClient } from "../core/api.client.js";
 
+const unwrapReport = ({ data }) => {
+  if (!data?.success) {
+    throw new Error(data?.message || "The report request was unsuccessful.");
+  }
+
+  return data.data;
+};
+
 export const reportService = {
-  // System overview statistics
   async overview() {
-    const { data } = await apiClient.get("/api/reports/overview");
-
-    return data.data;
+    return unwrapReport(await apiClient.get("/api/reports/overview"));
   },
 
-  // Top 10 most-answered questions
   async topAnswers() {
-    const { data } = await apiClient.get("/api/reports/top-answered-questions");
-
-    return data.data;
-  },
-
-  // Top 10 unanswered questions
-  async leastVotedAnswers(page = 1) {
-    const { data } = await apiClient.get(
-      `/api/reports/unanswered-questions?page=${page}`,
+    return unwrapReport(
+      await apiClient.get("/api/reports/top-answered-questions"),
     );
-    return data.data;
   },
 
-  // Monthly user registrations
+  async unansweredQuestions(page = 1) {
+    return unwrapReport(
+      await apiClient.get("/api/reports/unanswered-questions", {
+        params: { page },
+      }),
+    );
+  },
+
   async users() {
-    const { data } = await apiClient.get("/api/reports/users");
-
-    return data.data;
+    return unwrapReport(await apiClient.get("/api/reports/users"));
   },
 
-  // Monthly question and answer activity
   async activity() {
-    const { data } = await apiClient.get("/api/reports/activity");
-
-    return data.data;
+    return unwrapReport(await apiClient.get("/api/reports/activity"));
   },
 
-  // Top 10 most-bookmarked questions
-  async comments() {
-    const { data } = await apiClient.get(
-      "/api/reports/top-bookmarked-questions",
+  async topBookmarkedQuestions() {
+    return unwrapReport(
+      await apiClient.get("/api/reports/top-bookmarked-questions"),
     );
-
-    return data.data;
   },
 };

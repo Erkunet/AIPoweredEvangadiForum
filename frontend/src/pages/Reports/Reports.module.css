@@ -667,3 +667,81 @@
     }
 
 }
+/* ==========================================
+   UNANSWERED QUESTION PAGINATION
+========================================== */
+
+.paginationSummary {
+    margin: 0 0 16px;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+}
+
+.paginationSummary strong,
+.pageStatus strong {
+    color: var(--text-primary);
+    font-weight: var(--font-semibold);
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.pageStatus {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.pageButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 104px;
+    padding: 9px 16px;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: #fff;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.pageButton:hover:not(:disabled) {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+}
+
+.pageButton:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.pageButton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+    .pagination {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .pageStatus {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .pageButton {
+        width: 100%;
+    }
+}
