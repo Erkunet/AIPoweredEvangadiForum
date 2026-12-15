@@ -1,23 +1,27 @@
+/**
+ * Bookmark Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { safeExecute } from "../../../../db/config.js";
-
-// Add a bookmark
+/**
+ * Add Bookmark Service for this module's workflow.
+ */
 export const addBookmarkService = async ({ userId, questionId }) => {
-  const sql = `
+    const sql = `
     INSERT IGNORE INTO bookmarks (user_id, question_id)
     VALUES (?, ?)
   `;
-
-  const result = await safeExecute(sql, [userId, questionId]);
-
-  return {
-    bookmarkId: result.insertId,
-    alreadyBookmarked: result.affectedRows === 0,
-  };
+    const result = await safeExecute(sql, [userId, questionId]);
+    return {
+        bookmarkId: result.insertId,
+        alreadyBookmarked: result.affectedRows === 0,
+    };
 };
-
-// Get all bookmarks belonging to a user
+/**
+ * Get User Bookmarks Service for this module's workflow.
+ */
 export const getUserBookmarksService = async (userId) => {
-  const sql = `
+    const sql = `
     SELECT
       b.bookmark_id,
       b.created_at AS bookmarked_at,
@@ -36,22 +40,19 @@ export const getUserBookmarksService = async (userId) => {
     WHERE b.user_id = ?
     ORDER BY b.created_at DESC
   `;
-
-  const result = await safeExecute(sql, [userId]);
-
-  return result;
+    const result = await safeExecute(sql, [userId]);
+    return result;
 };
-
-// Remove a bookmark
+/**
+ * Remove Bookmark Service for this module's workflow.
+ */
 export const removeBookmarkService = async ({ userId, questionId }) => {
-  const sql = `
+    const sql = `
     DELETE FROM bookmarks
     WHERE user_id = ? AND question_id = ?
   `;
-
-  const result = await safeExecute(sql, [userId, questionId]);
-
-  return {
-    affectedRows: result.affectedRows,
-  };
+    const result = await safeExecute(sql, [userId, questionId]);
+    return {
+        affectedRows: result.affectedRows,
+    };
 };

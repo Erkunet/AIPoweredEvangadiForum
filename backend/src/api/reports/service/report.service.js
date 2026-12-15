@@ -1,10 +1,14 @@
+/**
+ * Report Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { safeExecute } from "../../../../db/config.js";
-
 const UNANSWERED_PAGE_SIZE = 10;
-
+/**
+ * Get Report Overview Service for this module's workflow.
+ */
 export const getReportOverviewService = async () => {
-  const rows = await safeExecute(
-    `
+    const rows = await safeExecute(`
       SELECT
         (SELECT COUNT(*) FROM users) AS totalUsers,
         (SELECT COUNT(*) FROM users WHERE role = 'admin') AS totalAdmins,
@@ -25,16 +29,13 @@ export const getReportOverviewService = async () => {
             SELECT 1 FROM answers a WHERE a.question_id = q.question_id
           )
         ) AS unansweredQuestions
-    `,
-    [],
-  );
-
-  return rows[0] ?? {};
+    `, []);
+    return rows[0] ?? {};
 };
-
-export const getTopAnswersService = async () =>
-  safeExecute(
-    `
+/**
+ * Get Top Answers Service for this module's workflow.
+ */
+export const getTopAnswersService = async () => safeExecute(`
       SELECT
         q.question_id AS questionId,
         q.question_hash AS questionHash,
@@ -49,31 +50,24 @@ export const getTopAnswersService = async () =>
                u.first_name, u.last_name, q.created_at
       ORDER BY totalAnswers DESC, q.created_at DESC
       LIMIT 10
-    `,
-    [],
-  );
-
+    `, []);
+/**
+ * Get Unanswered Questions Service for this module's workflow.
+ */
 export const getUnansweredQuestionsService = async (page = 1) => {
-  const requestedPage = Math.max(1, Number.parseInt(page, 10) || 1);
-
-  const countRows = await safeExecute(
-    `
+    const requestedPage = Math.max(1, Number.parseInt(page, 10) || 1);
+    const countRows = await safeExecute(`
       SELECT COUNT(*) AS total
       FROM questions q
       WHERE NOT EXISTS (
         SELECT 1 FROM answers a WHERE a.question_id = q.question_id
       )
-    `,
-    [],
-  );
-
-  const totalItems = Number(countRows[0]?.total ?? 0);
-  const totalPages = Math.ceil(totalItems / UNANSWERED_PAGE_SIZE);
-  const currentPage = totalPages ? Math.min(requestedPage, totalPages) : 1;
-  const offset = (currentPage - 1) * UNANSWERED_PAGE_SIZE;
-
-  const questions = await safeExecute(
-    `
+    `, []);
+    const totalItems = Number(countRows[0]?.total ?? 0);
+    const totalPages = Math.ceil(totalItems / UNANSWERED_PAGE_SIZE);
+    const currentPage = totalPages ? Math.min(requestedPage, totalPages) : 1;
+    const offset = (currentPage - 1) * UNANSWERED_PAGE_SIZE;
+    const questions = await safeExecute(`
       SELECT
         q.question_id AS questionId,
         q.question_hash AS questionHash,
@@ -88,26 +82,23 @@ export const getUnansweredQuestionsService = async (page = 1) => {
       )
       ORDER BY q.created_at DESC, q.question_id DESC
       LIMIT ? OFFSET ?
-    `,
-    [UNANSWERED_PAGE_SIZE, offset],
-  );
-
-  return {
-    questions,
-    pagination: {
-      currentPage,
-      pageSize: UNANSWERED_PAGE_SIZE,
-      totalItems,
-      totalPages,
-      hasPreviousPage: currentPage > 1,
-      hasNextPage: currentPage < totalPages,
-    },
-  };
+    `, [UNANSWERED_PAGE_SIZE, offset]);
+    return {
+        questions,
+        pagination: {
+            currentPage,
+            pageSize: UNANSWERED_PAGE_SIZE,
+            totalItems,
+            totalPages,
+            hasPreviousPage: currentPage > 1,
+            hasNextPage: currentPage < totalPages,
+        },
+    };
 };
-
-export const getUserAnalyticsService = async () =>
-  safeExecute(
-    `
+/**
+ * Get User Analytics Service for this module's workflow.
+ */
+export const getUserAnalyticsService = async () => safeExecute(`
       SELECT
         DATE_FORMAT(created_at, '%Y-%m') AS month,
         COUNT(*) AS totalUsers
@@ -116,13 +107,11 @@ export const getUserAnalyticsService = async () =>
         AND created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
       GROUP BY DATE_FORMAT(created_at, '%Y-%m')
       ORDER BY month ASC
-    `,
-    [],
-  );
-
-export const getActivityAnalyticsService = async () =>
-  safeExecute(
-    `
+    `, []);
+/**
+ * Get Activity Analytics Service for this module's workflow.
+ */
+export const getActivityAnalyticsService = async () => safeExecute(`
       SELECT
         DATE_FORMAT(activity.created_at, '%Y-%m') AS month,
         SUM(activity.questionCount) AS questions,
@@ -138,13 +127,11 @@ export const getActivityAnalyticsService = async () =>
         AND activity.created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
       GROUP BY DATE_FORMAT(activity.created_at, '%Y-%m')
       ORDER BY month ASC
-    `,
-    [],
-  );
-
-export const getTopBookmarkedQuestionsService = async () =>
-  safeExecute(
-    `
+    `, []);
+/**
+ * Get Top Bookmarked Questions Service for this module's workflow.
+ */
+export const getTopBookmarkedQuestionsService = async () => safeExecute(`
       SELECT
         q.question_id AS questionId,
         q.question_hash AS questionHash,
@@ -159,6 +146,4 @@ export const getTopBookmarkedQuestionsService = async () =>
                u.first_name, u.last_name, q.created_at
       ORDER BY totalBookmarks DESC, q.created_at DESC
       LIMIT 10
-    `,
-    [],
-  );
+    `, []);

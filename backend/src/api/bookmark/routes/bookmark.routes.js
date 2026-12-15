@@ -1,32 +1,13 @@
+/**
+ * Bookmark Routes Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
 import express from "express";
-
 import { authenticateUser } from "../../../middleware/authentication.js";
-
-import {
-  addBookmark,
-  getUserBookmarks,
-  removeBookmark,
-} from "../controller/bookmark.controller.js";
-
-import {
-  addBookmarkValidation,
-  removeBookmarkValidation,
-} from "../validation/bookmark.validation.js";
-
+import { addBookmark, getUserBookmarks, removeBookmark, } from "../controller/bookmark.controller.js";
+import { addBookmarkValidation, removeBookmarkValidation, } from "../validation/bookmark.validation.js";
 const router = express.Router();
-
-// Add bookmark
 router.post("/", authenticateUser, addBookmarkValidation, addBookmark);
-
-// Get all bookmarks belonging to the logged-in user
 router.get("/", authenticateUser, getUserBookmarks);
-
-// Remove bookmark
-router.delete(
-  "/:questionId",
-  authenticateUser,
-  removeBookmarkValidation,
-  removeBookmark,
-);
-
+router.delete("/:questionId", authenticateUser, removeBookmarkValidation, removeBookmark);
 export default router;

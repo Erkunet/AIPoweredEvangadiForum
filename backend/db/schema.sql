@@ -1,12 +1,6 @@
--- Database Schema for Evangadi Forum
--- Platform: MySQL 
+-- Schema Sql: Database structure and migration definitions.
 
 SET FOREIGN_KEY_CHECKS = 0;
-
--- -----------------------------------------------------------------------------
--- 1. Users Table
--- Stores user account information.
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
     `user_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -20,12 +14,6 @@ CREATE TABLE `users` (
     
     INDEX `idx_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 2. Questions Table
--- Stores the main questions posted by users.
--- Supports full-text search on title and content for exact match search.
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `questions`;
 CREATE TABLE `questions` (
     `question_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -42,15 +30,8 @@ CREATE TABLE `questions` (
     
     INDEX `idx_questions_user_id` (`user_id`),
     INDEX `idx_questions_created_at` (`created_at`),
-    
-    -- Full-text search index for exact match search mode
     FULLTEXT KEY `ft_questions_search` (`title`, `content`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 3. Question Vectors Table
--- Stores embeddings for the AI Semantic Search feature (Gemini default model).
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `question_vectors`;
 CREATE TABLE `question_vectors` (
     `vector_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -63,11 +44,6 @@ CREATE TABLE `question_vectors` (
     FOREIGN KEY (`question_id`) REFERENCES `questions`(`question_id`) ON DELETE CASCADE,
     UNIQUE KEY `uniq_question_vectors_question_id` (`question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 4. Answers Table
--- Stores answers to questions.
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `answers`;
 CREATE TABLE `answers` (
     `answer_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -84,10 +60,6 @@ CREATE TABLE `answers` (
     INDEX `idx_answers_user_id` (`user_id`),
     INDEX `idx_answers_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 5. RAG: user-owned PDF documents, text chunks, and chunk embeddings
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `documents`;
 CREATE TABLE `documents` (
     `document_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -130,19 +102,6 @@ CREATE TABLE `document_chunk_vectors` (
     FOREIGN KEY (`chunk_id`) REFERENCES `document_chunks`(`chunk_id`) ON DELETE CASCADE,
     UNIQUE KEY `uniq_chunk_vectors_chunk_id` (`chunk_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-
-
---    T-25 table additional features bookmark & notifications //ERKU
-
-
-
-
-
--- -----------------------------------------------------------------------------
--- 8. Bookmarks Table
--- Stores questions saved by each user. A user can bookmark a question once.
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `bookmarks`;
 CREATE TABLE `bookmarks` (
     `bookmark_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -157,11 +116,6 @@ CREATE TABLE `bookmarks` (
     INDEX `idx_bookmarks_user_created` (`user_id`, `created_at`),
     INDEX `idx_bookmarks_question_id` (`question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 9. Notifications Table
--- Stores in-app notifications and their read status for each recipient.
--- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `notifications`;
 CREATE TABLE `notifications` (
     `notification_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -207,9 +161,6 @@ WHERE email = 'example@gmail.com';
 //verify user roles
 SELECT user_id, first_name, email, role
 FROM users;
--- -----------------------------------------------------------------------------
--- 10. AI Assistant conversation logs
--- -----------------------------------------------------------------------------
 CREATE TABLE `ai_assistant_logs` (
     `log_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT NOT NULL,

@@ -1,26 +1,24 @@
+/**
+ * Gemini Text Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { GoogleGenAI } from "@google/genai";
 import { safeExecute } from "../../../../db/config.js";
 import { NotFoundError } from "../../../utils/errors/index.js";
 import { ServiceUnavailableError } from "../../../utils/errors/index.js";
-
-//AI QUESTION DRAFT COACH SERVICE  //HABIBA
+/**
+ * Generate Question Draft Coach Service for this module's workflow.
+ */
 export const generateQuestionDraftCoachService = async ({ title, content }) => {
-  try {
-    // Check whether the Gemini API key exists
-    if (!process.env.GEMINI_API_KEY) {
-      throw new ServiceUnavailableError("Gemini API key is not configured.");
-    }
-
-    // Initialize Gemini
-    const gemini = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-    });
-
-    // Select the model from the environment file
-    const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
-
-    // Prepare the prompt
-    const prompt = `
+    try {
+        if (!process.env.GEMINI_API_KEY) {
+            throw new ServiceUnavailableError("Gemini API key is not configured.");
+        }
+        const gemini = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+        });
+        const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
+        const prompt = `
 You are an experienced programming forum question coach.
 
 Your job is to review a user's draft question before they publish it.
@@ -54,89 +52,56 @@ Do not invent missing information.
 Do not rewrite the entire question.
 Give practical suggestions that help the user improve their draft.
 `;
-
-    // Send the prompt to Gemini
-    const response = await gemini.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    // Get Gemini's generated text
-    const generatedText = response.text;
-
-    if (!generatedText) {
-      throw new Error("Gemini returned an empty response.");
+        const response = await gemini.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+                responseMimeType: "application/json",
+            },
+        });
+        const generatedText = response.text;
+        if (!generatedText) {
+            throw new Error("Gemini returned an empty response.");
+        }
+        const result = JSON.parse(generatedText);
+        if (typeof result.feedback !== "string" ||
+            !Array.isArray(result.suggestions)) {
+            throw new Error("Gemini returned an invalid response format.");
+        }
+        return {
+            feedback: result.feedback,
+            suggestions: result.suggestions.filter((suggestion) => typeof suggestion === "string"),
+        };
     }
-
-    // Convert the JSON response into a JavaScript object
-    const result = JSON.parse(generatedText);
-
-    // Validate the returned structure
-    if (
-      typeof result.feedback !== "string" ||
-      !Array.isArray(result.suggestions)
-    ) {
-      throw new Error("Gemini returned an invalid response format.");
+    catch (error) {
+        if (error instanceof ServiceUnavailableError) {
+            throw error;
+        }
+        console.error("Gemini Draft Coach Error:", error);
+        throw new ServiceUnavailableError("Unable to generate draft suggestions right now. Please try again later.");
     }
-
-    return {
-      feedback: result.feedback,
-      suggestions: result.suggestions.filter(
-        (suggestion) => typeof suggestion === "string",
-      ),
-    };
-  } catch (error) {
-    if (error instanceof ServiceUnavailableError) {
-      throw error;
-    }
-    console.error("Gemini Draft Coach Error:", error);
-
-    throw new ServiceUnavailableError(
-      "Unable to generate draft suggestions right now. Please try again later.",
-    );
-  }
 };
-
-//AI ANSWER FIT EVALUATION SERVICE  //KALEB
-
-export const assessAnswerAgainstQuestionService = async ({
-  questionHash,
-  answerText,
-}) => {
-  try {
-    // 1. Check whether the Gemini API key exists
-    if (!process.env.GEMINI_API_KEY) {
-      throw new ServiceUnavailableError("Gemini API key is not configured.");
-    }
-
-    // 2. Fetch the original question from the database
-    const questionRows = await safeExecute(
-      `SELECT title, content
+/**
+ * Assess Answer Against Question Service for this module's workflow.
+ */
+export const assessAnswerAgainstQuestionService = async ({ questionHash, answerText, }) => {
+    try {
+        if (!process.env.GEMINI_API_KEY) {
+            throw new ServiceUnavailableError("Gemini API key is not configured.");
+        }
+        const questionRows = await safeExecute(`SELECT title, content
        FROM questions
        WHERE question_hash = ?
-       LIMIT 1`,
-      [questionHash],
-    );
-
-    // 3. Check whether the question exists
-    if (questionRows.length === 0) {
-      throw new NotFoundError("Question not found.");
-    }
-
-    const question = questionRows[0];
-
-    // 4. Initialize Gemini
-    const gemini = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-    });
-
-    const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
-
-    // 5. Prepare the prompt
-    const prompt = `
+       LIMIT 1`, [questionHash]);
+        if (questionRows.length === 0) {
+            throw new NotFoundError("Question not found.");
+        }
+        const question = questionRows[0];
+        const gemini = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+        });
+        const model = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
+        const prompt = `
 You are an experienced programming forum answer evaluator.
 
 Your task is to evaluate how well a draft answer addresses the original question.
@@ -171,53 +136,34 @@ The note must be a string.
 Do not invent information.
 Do not evaluate the answer based on information that is not provided.
 `;
-
-    // 6. Send the prompt to Gemini
-    const response = await gemini.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    // 7. Get Gemini's response
-    const generatedText = response.text;
-
-    if (!generatedText) {
-      throw new Error("Gemini returned an empty response.");
+        const response = await gemini.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+                responseMimeType: "application/json",
+            },
+        });
+        const generatedText = response.text;
+        if (!generatedText) {
+            throw new Error("Gemini returned an empty response.");
+        }
+        const result = JSON.parse(generatedText);
+        const validLevels = ["strong", "partial", "weak"];
+        if (!validLevels.includes(result.level) ||
+            typeof result.note !== "string") {
+            throw new Error("Gemini returned an invalid response format.");
+        }
+        return {
+            level: result.level,
+            note: result.note,
+        };
     }
-
-    // 8. Parse the JSON response
-    const result = JSON.parse(generatedText);
-
-    // 9. Validate the response structure
-    const validLevels = ["strong", "partial", "weak"];
-
-    if (
-      !validLevels.includes(result.level) ||
-      typeof result.note !== "string"
-    ) {
-      throw new Error("Gemini returned an invalid response format.");
+    catch (error) {
+        if (error instanceof ServiceUnavailableError ||
+            error instanceof NotFoundError) {
+            throw error;
+        }
+        console.error("Gemini Answer Fit Error:", error);
+        throw new ServiceUnavailableError("Unable to evaluate the answer right now. Please try again later.");
     }
-
-    // 10. Return the evaluation
-    return {
-      level: result.level,
-      note: result.note,
-    };
-  } catch (error) {
-    if (
-      error instanceof ServiceUnavailableError ||
-      error instanceof NotFoundError
-    ) {
-      throw error;
-    }
-
-    console.error("Gemini Answer Fit Error:", error);
-
-    throw new ServiceUnavailableError(
-      "Unable to evaluate the answer right now. Please try again later.",
-    );
-  }
 };

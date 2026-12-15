@@ -1,8 +1,4 @@
--- Run this against the existing forum database to apply the reporting schema
--- changes without dropping or recreating application data.
--- Select the target database before running this script.
-
--- Ensure the role column exists (required by admin-only report authorization).
+-- Reports Migration Sql: Database structure and migration definitions.
 SET @role_column_exists = (
     SELECT COUNT(*)
     FROM information_schema.columns
@@ -18,8 +14,6 @@ SET @role_sql = IF(
 PREPARE role_statement FROM @role_sql;
 EXECUTE role_statement;
 DEALLOCATE PREPARE role_statement;
-
--- Add reporting indexes only when they do not already exist.
 SET @index_exists = (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'users' AND index_name = 'idx_users_created_at');
 SET @index_sql = IF(@index_exists = 0, 'CREATE INDEX idx_users_created_at ON users (created_at)', 'SELECT 1');
 PREPARE index_statement FROM @index_sql;
@@ -55,6 +49,3 @@ SET @index_sql = IF(@index_exists = 0, 'CREATE INDEX idx_notifications_read_crea
 PREPARE index_statement FROM @index_sql;
 EXECUTE index_statement;
 DEALLOCATE PREPARE index_statement;
-
--- Promote your existing account to admin after confirming its email:
--- UPDATE users SET role = 'admin' WHERE email = 'your-admin-email@example.com';
