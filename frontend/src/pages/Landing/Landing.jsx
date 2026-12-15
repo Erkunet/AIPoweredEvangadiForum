@@ -1,53 +1,40 @@
 /**
- * @file Landing.jsx
- * @description Public marketing route (`/`). Layout and copy align with in-app
- *   shell tokens (cards, borders, slate + orange). No data fetching.
+ * Landing Jsx: React interface and interaction logic.
+ * Defines the module's responsibilities and public behavior.
  */
 import { motion as Motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import {
-  Sparkles,
-  MessageSquare,
-  Search,
-  PenSquare,
-  Library,
-  ArrowRight,
-  CheckCircle2,
-  Layers,
-  FileText,
-  Database,
-} from 'lucide-react';
+import { Sparkles, MessageSquare, Search, PenSquare, Library, ArrowRight, CheckCircle2, Layers, FileText, Database, } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import styles from './Landing.module.css';
-
+/**
+ * Landing for this module's workflow.
+ */
 export default function Landing() {
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-
-  const scrollToHowItWorks = () => {
-    document
-      .getElementById('how-it-works')
-      ?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToCourseRag = () => {
-    document
-      .getElementById('course-rag')
-      ?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  return (
-    <div className={styles.landing}>
+    const navigate = useNavigate();
+    const { isAuthenticated } = useAuth();
+    /**
+     * Scroll To How It Works for this module's workflow.
+     */
+    const scrollToHowItWorks = () => {
+        document
+            .getElementById('how-it-works')
+            ?.scrollIntoView({ behavior: 'smooth' });
+    };
+    /**
+     * Scroll To Course Rag for this module's workflow.
+     */
+    const scrollToCourseRag = () => {
+        document
+            .getElementById('course-rag')
+            ?.scrollIntoView({ behavior: 'smooth' });
+    };
+    return (<div className={styles.landing}>
       <header className={styles.landing__header}>
         <div className={styles.landing__headerInner}>
-          <button
-            type='button'
-            className={styles.landing__brand}
-            onClick={() => navigate('/')}
-            aria-label='Evangadi Forum home'
-          >
+          <button type='button' className={styles.landing__brand} onClick={() => navigate('/')} aria-label='Evangadi Forum home'>
             <span className={styles.landing__brandMark} aria-hidden>
-              <MessageSquare size={20} strokeWidth={2} />
+              <MessageSquare size={20} strokeWidth={2}/>
             </span>
             <span className={styles.landing__brandText}>
               <span className={styles.landing__brandName}>Evangadi Forum</span>
@@ -58,58 +45,30 @@ export default function Landing() {
           </button>
 
           <nav className={styles.landing__nav} aria-label='Marketing'>
-            <button
-              type='button'
-              className={styles.landing__navLink}
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            >
+            <button type='button' className={styles.landing__navLink} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               Overview
             </button>
-            <button
-              type='button'
-              className={styles.landing__navLink}
-              onClick={scrollToCourseRag}
-            >
+            <button type='button' className={styles.landing__navLink} onClick={scrollToCourseRag}>
               Course RAG
             </button>
 
-            <button
-              type='button'
-              className={styles.landing__navLink}
-              onClick={scrollToHowItWorks}
-            >
+            <button type='button' className={styles.landing__navLink} onClick={scrollToHowItWorks}>
               How it works
             </button>
           </nav>
 
           <div className={styles.landing__headerActions}>
-            {isAuthenticated ? (
-              <button
-                type='button'
-                className={styles.landing__btnPrimary}
-                onClick={() => navigate('/dashboard')}
-              >
+            {isAuthenticated ? (<button type='button' className={styles.landing__btnPrimary} onClick={() => navigate('/dashboard')}>
                 Open forum
-                <ArrowRight size={16} aria-hidden />
-              </button>
-            ) : (
-              <>
-                <button
-                  type='button'
-                  className={styles.landing__btnGhost}
-                  onClick={() => navigate('/auth')}
-                >
+                <ArrowRight size={16} aria-hidden/>
+              </button>) : (<>
+                <button type='button' className={styles.landing__btnGhost} onClick={() => navigate('/auth')}>
                   Sign in
                 </button>
-                <button
-                  type='button'
-                  className={styles.landing__btnPrimary}
-                  onClick={() => navigate('/auth')}
-                >
+                <button type='button' className={styles.landing__btnPrimary} onClick={() => navigate('/auth')}>
                   Create account
                 </button>
-              </>
-            )}
+              </>)}
           </div>
         </div>
       </header>
@@ -118,31 +77,17 @@ export default function Landing() {
         <section className={styles.landing__hero}>
           <div className={styles.landing__heroInner}>
             <div className={styles.landing__heroCopy}>
-              <Motion.p
-                className={styles.landing__eyebrow}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <Sparkles size={14} aria-hidden />
+              <Motion.p className={styles.landing__eyebrow} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                <Sparkles size={14} aria-hidden/>
                 Keyword search + embedding similarity
               </Motion.p>
-              <Motion.h1
-                className={styles.landing__title}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.05 }}
-              >
+              <Motion.h1 className={styles.landing__title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                 A calm place for{' '}
                 <span className={styles.landing__titleAccent}>
                   technical Q&A
                 </span>
               </Motion.h1>
-              <Motion.p
-                className={styles.landing__lead}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-              >
+              <Motion.p className={styles.landing__lead} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                 Post with enough context for peers to help in one pass. Search
                 the archive by phrase or by meaning, keep your threads in one
                 place, and ground questions in{' '}
@@ -152,54 +97,34 @@ export default function Landing() {
                 with retrieval-augmented generation (RAG) so answers cite the
                 right syllabus, readings, and handouts.
               </Motion.p>
-              <Motion.div
-                className={styles.landing__heroCtas}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-              >
-                <button
-                  type='button'
-                  className={styles.landing__btnPrimary}
-                  onClick={() =>
-                    navigate(isAuthenticated ? '/dashboard' : '/auth')
-                  }
-                >
+              <Motion.div className={styles.landing__heroCtas} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+                <button type='button' className={styles.landing__btnPrimary} onClick={() => navigate(isAuthenticated ? '/dashboard' : '/auth')}>
                   {isAuthenticated ? 'Go to home' : 'Get started'}
-                  <ArrowRight size={16} aria-hidden />
+                  <ArrowRight size={16} aria-hidden/>
                 </button>
-                {!isAuthenticated && (
-                  <button
-                    type='button'
-                    className={styles.landing__btnOutline}
-                    onClick={scrollToHowItWorks}
-                  >
+                {!isAuthenticated && (<button type='button' className={styles.landing__btnOutline} onClick={scrollToHowItWorks}>
                     See how it works
-                  </button>
-                )}
+                  </button>)}
               </Motion.div>
             </div>
 
-            <aside
-              className={styles.landing__heroPanel}
-              aria-label='What you get'
-            >
+            <aside className={styles.landing__heroPanel} aria-label='What you get'>
               <p className={styles.landing__heroPanelLabel}>At a glance</p>
               <ul className={styles.landing__heroPanelList}>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden />
+                  <CheckCircle2 size={16} aria-hidden/>
                   Markdown threads and replies
                 </li>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden />
+                  <CheckCircle2 size={16} aria-hidden/>
                   Semantic search on question embeddings
                 </li>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden />
+                  <CheckCircle2 size={16} aria-hidden/>
                   Optional AI draft tips when you ask or answer
                 </li>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden />
+                  <CheckCircle2 size={16} aria-hidden/>
                   <span>
                     <strong className={styles.landing__heroPanelStrong}>
                       Course RAG:
@@ -214,11 +139,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section
-          className={styles.landing__rag}
-          id='course-rag'
-          aria-labelledby='rag-heading'
-        >
+        <section className={styles.landing__rag} id='course-rag' aria-labelledby='rag-heading'>
           <div className={styles.landing__sectionInner}>
             <p className={styles.landing__ragEyebrow}>
               Retrieval-augmented generation
@@ -237,7 +158,7 @@ export default function Landing() {
             <div className={styles.landing__ragPipeline}>
               <div className={styles.landing__ragStep}>
                 <span className={styles.landing__ragStepIcon} aria-hidden>
-                  <FileText size={20} />
+                  <FileText size={20}/>
                 </span>
                 <h3 className={styles.landing__ragStepTitle}>Ingest & chunk</h3>
                 <p className={styles.landing__ragStepText}>
@@ -248,7 +169,7 @@ export default function Landing() {
               </div>
               <div className={styles.landing__ragStep}>
                 <span className={styles.landing__ragStepIcon} aria-hidden>
-                  <Database size={20} />
+                  <Database size={20}/>
                 </span>
                 <h3 className={styles.landing__ragStepTitle}>
                   Retrieve at question time
@@ -262,7 +183,7 @@ export default function Landing() {
               </div>
               <div className={styles.landing__ragStep}>
                 <span className={styles.landing__ragStepIcon} aria-hidden>
-                  <Sparkles size={20} />
+                  <Sparkles size={20}/>
                 </span>
                 <h3 className={styles.landing__ragStepTitle}>
                   Grounded responses
@@ -284,8 +205,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {!isAuthenticated && (
-          <>
+        {!isAuthenticated && (<>
             <section className={styles.landing__capabilities}>
               <div className={styles.landing__sectionInner}>
                 <h2 className={styles.landing__sectionTitle}>
@@ -298,7 +218,7 @@ export default function Landing() {
                 <div className={styles.landing__cardGrid}>
                   <article className={styles.landing__card}>
                     <div className={styles.landing__cardIcon} aria-hidden>
-                      <Search size={22} strokeWidth={1.75} />
+                      <Search size={22} strokeWidth={1.75}/>
                     </div>
                     <h3 className={styles.landing__cardTitle}>
                       Find related work
@@ -310,7 +230,7 @@ export default function Landing() {
                   </article>
                   <article className={styles.landing__card}>
                     <div className={styles.landing__cardIcon} aria-hidden>
-                      <MessageSquare size={22} strokeWidth={1.75} />
+                      <MessageSquare size={22} strokeWidth={1.75}/>
                     </div>
                     <h3 className={styles.landing__cardTitle}>
                       Readable threads
@@ -322,7 +242,7 @@ export default function Landing() {
                   </article>
                   <article className={styles.landing__card}>
                     <div className={styles.landing__cardIcon} aria-hidden>
-                      <Sparkles size={22} strokeWidth={1.75} />
+                      <Sparkles size={22} strokeWidth={1.75}/>
                     </div>
                     <h3 className={styles.landing__cardTitle}>
                       Lightweight AI help
@@ -335,7 +255,7 @@ export default function Landing() {
                   </article>
                   <article className={`${styles.landing__card} `}>
                     <div className={styles.landing__cardIcon} aria-hidden>
-                      <Layers size={22} strokeWidth={1.75} />
+                      <Layers size={22} strokeWidth={1.75}/>
                     </div>
                     <h3 className={styles.landing__cardTitle}>
                       RAG over your course library
@@ -352,11 +272,7 @@ export default function Landing() {
               </div>
             </section>
 
-            <section
-              className={styles.landing__process}
-              id='how-it-works'
-              aria-labelledby='how-heading'
-            >
+            <section className={styles.landing__process} id='how-it-works' aria-labelledby='how-heading'>
               <div className={styles.landing__sectionInner}>
                 <h2 className={styles.landing__sectionTitle} id='how-heading'>
                   How it works
@@ -368,7 +284,7 @@ export default function Landing() {
                 <ol className={styles.landing__steps}>
                   <li className={styles.landing__step}>
                     <span className={styles.landing__stepIcon} aria-hidden>
-                      <PenSquare size={18} />
+                      <PenSquare size={18}/>
                     </span>
                     <div>
                       <h3 className={styles.landing__stepTitle}>
@@ -382,7 +298,7 @@ export default function Landing() {
                   </li>
                   <li className={styles.landing__step}>
                     <span className={styles.landing__stepIcon} aria-hidden>
-                      <MessageSquare size={18} />
+                      <MessageSquare size={18}/>
                     </span>
                     <div>
                       <h3 className={styles.landing__stepTitle}>Get answers</h3>
@@ -394,7 +310,7 @@ export default function Landing() {
                   </li>
                   <li className={styles.landing__step}>
                     <span className={styles.landing__stepIcon} aria-hidden>
-                      <Search size={18} />
+                      <Search size={18}/>
                     </span>
                     <div>
                       <h3 className={styles.landing__stepTitle}>
@@ -408,7 +324,7 @@ export default function Landing() {
                   </li>
                   <li className={styles.landing__step}>
                     <span className={styles.landing__stepIcon} aria-hidden>
-                      <Library size={18} />
+                      <Library size={18}/>
                     </span>
                     <div>
                       <h3 className={styles.landing__stepTitle}>
@@ -433,21 +349,15 @@ export default function Landing() {
                   Create a free learner account to post, reply, and search the
                   forum index.
                 </p>
-                <button
-                  type='button'
-                  className={styles.landing__btnPrimary}
-                  onClick={() => navigate('/auth')}
-                >
+                <button type='button' className={styles.landing__btnPrimary} onClick={() => navigate('/auth')}>
                   Create free account
-                  <ArrowRight size={16} aria-hidden />
+                  <ArrowRight size={16} aria-hidden/>
                 </button>
               </div>
             </section>
-          </>
-        )}
+          </>)}
 
-        {isAuthenticated && (
-          <section className={styles.landing__welcomeBack}>
+        {isAuthenticated && (<section className={styles.landing__welcomeBack}>
             <div className={styles.landing__sectionInner}>
               <p className={styles.landing__eyebrow}>Signed in</p>
               <h2 className={styles.landing__sectionTitle}>
@@ -459,17 +369,12 @@ export default function Landing() {
                 cite) ties the Knowledge base to threads. Scroll to{' '}
                 <strong>Course RAG</strong> on this page for the full picture.
               </p>
-              <button
-                type='button'
-                className={styles.landing__btnPrimary}
-                onClick={() => navigate('/dashboard')}
-              >
+              <button type='button' className={styles.landing__btnPrimary} onClick={() => navigate('/dashboard')}>
                 Open forum home
-                <ArrowRight size={16} aria-hidden />
+                <ArrowRight size={16} aria-hidden/>
               </button>
             </div>
-          </section>
-        )}
+          </section>)}
       </main>
 
       <footer className={styles.landing__footer}>
@@ -481,11 +386,7 @@ export default function Landing() {
             </p>
           </div>
           <div className={styles.landing__footerLinks}>
-            <button
-              type='button'
-              className={styles.landing__footerLink}
-              onClick={() => navigate('/auth')}
-            >
+            <button type='button' className={styles.landing__footerLink} onClick={() => navigate('/auth')}>
               Sign in
             </button>
             <span className={styles.landing__footerDot} aria-hidden>
@@ -503,6 +404,5 @@ export default function Landing() {
           </div>
         </div>
       </footer>
-    </div>
-  );
+    </div>);
 }

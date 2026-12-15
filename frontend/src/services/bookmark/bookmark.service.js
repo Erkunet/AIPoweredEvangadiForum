@@ -1,21 +1,28 @@
+/**
+ * Bookmark Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { apiClient as api } from "../core/api.client";
-
-// Get all bookmarks belonging to the logged-in user
+/**
+ * Get User Bookmarks for this module's workflow.
+ */
 export const getUserBookmarks = async () => {
-  const response = await api.get("/api/bookmarks");
-  return response.data;
+    const response = await api.get("/api/bookmarks");
+    return response.data;
 };
-
-// Remove a question from the user's bookmarks
+/**
+ * Remove Bookmark for this module's workflow.
+ */
 export const removeBookmark = async (questionId) => {
-  const response = await api.delete(`/api/bookmarks/${questionId}`);
-  return response.data;
+    const response = await api.delete(`/api/bookmarks/${questionId}`);
+    return response.data;
 };
-
-// Add a question to bookmarks
+/**
+ * Add Bookmark for this module's workflow.
+ */
 export const addBookmark = async (questionId) => {
-  const response = await api.post("/api/bookmarks", {
-    questionId,
-  });
-  return response.data;
+    const response = await api.post("/api/bookmarks", {
+        questionId,
+    });
+    return response.data;
 };

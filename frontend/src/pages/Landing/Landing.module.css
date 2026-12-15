@@ -1,9 +1,4 @@
-/**
- * Landing: public marketing. Uses same tokens as Layout/Dashboard/Auth:
- * --surface, --background, --border, --radius-*, --text-*, --primary.
- * Width: --app-content-max for horizontal rhythm with `.layout__mainInner`.
- */
-
+/* Landing Module Css: Component and page presentation styles. */
 .landing {
   min-height: 100vh;
   display: flex;
@@ -11,8 +6,6 @@
   background-color: var(--background);
   color: var(--text-primary);
 }
-
-/* Header */
 .landing__header {
   position: sticky;
   top: 0;
@@ -133,8 +126,6 @@
   gap: var(--spacing-sm);
   flex-shrink: 0;
 }
-
-/* Buttons */
 .landing__btnPrimary {
   display: inline-flex;
   align-items: center;
@@ -193,8 +184,6 @@
   border-color: var(--border-hover);
   background-color: var(--surface-container-low);
 }
-
-/* Main */
 .landing__main {
   flex: 1;
 }
@@ -205,8 +194,6 @@
   padding-left: var(--spacing-lg);
   padding-right: var(--spacing-lg);
 }
-
-/* Hero */
 .landing__hero {
   padding: var(--spacing-2xl) 0 var(--spacing-3xl);
   background-color: var(--surface);
@@ -327,8 +314,6 @@
   font-weight: var(--font-semibold);
   color: var(--text-primary);
 }
-
-/* Course RAG (all visitors) */
 .landing__rag {
   padding: var(--spacing-3xl) 0;
   background-color: var(--surface-container-low);
@@ -414,8 +399,6 @@
   color: var(--text-primary);
   font-weight: var(--font-semibold);
 }
-
-/* Capabilities */
 .landing__capabilities {
   padding: var(--spacing-3xl) 0;
   background-color: var(--background);
@@ -496,8 +479,6 @@
   line-height: 1.55;
   color: var(--text-secondary);
 }
-
-/* Process */
 .landing__process {
   padding: var(--spacing-3xl) 0;
   background-color: var(--surface);
@@ -552,8 +533,6 @@
   line-height: 1.55;
   color: var(--text-secondary);
 }
-
-/* CTA */
 .landing__cta {
   padding: var(--spacing-3xl) 0;
   background-color: var(--background);
@@ -585,8 +564,6 @@
   color: var(--text-secondary);
   line-height: 1.55;
 }
-
-/* Signed-in strip */
 .landing__welcomeBack {
   padding: var(--spacing-3xl) 0;
   background-color: var(--surface);
@@ -601,8 +578,6 @@
   margin-left: auto;
   margin-right: auto;
 }
-
-/* Footer */
 .landing__footer {
   margin-top: auto;
   padding: var(--spacing-xl) var(--spacing-lg);

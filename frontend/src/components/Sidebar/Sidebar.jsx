@@ -1,58 +1,42 @@
-
+/**
+ * Sidebar Jsx: React interface and interaction logic.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard,
-  LogOut,
-  MessageSquare,
-  FileText,
-  Bookmark,
-  Settings,
-  BarChart3,
-  List,
-  Bot,
-} from "lucide-react";
+import { LayoutDashboard, LogOut, MessageSquare, FileText, Bookmark, Settings, BarChart3, List, Bot, } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./Sidebar.module.css";
-
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: "Home", path: "/dashboard" },
-  { icon: MessageSquare, label: "Your Topics", path: "/my-questions" },
-  { icon: Bookmark, label: "Bookmarks", path: "/bookmarks" },
-  { icon: FileText, label: "Knowledge Base", path: "/rag-documents" },
-  { icon: Bot, label: "AI Assistant", path: "/ai-assistant" },
-  { icon: Settings, label: "Profile Settings", path: "/profile" },
+    { icon: LayoutDashboard, label: "Home", path: "/dashboard" },
+    { icon: MessageSquare, label: "Your Topics", path: "/my-questions" },
+    { icon: Bookmark, label: "Bookmarks", path: "/bookmarks" },
+    { icon: FileText, label: "Knowledge Base", path: "/rag-documents" },
+    { icon: Bot, label: "AI Assistant", path: "/ai-assistant" },
+    { icon: Settings, label: "Profile Settings", path: "/profile" },
 ];
-
+/**
+ * Sidebar for this module's workflow.
+ */
 export default function Sidebar() {
-  const navigate = useNavigate();
-  const { user, logout, isAdmin } = useAuth();
-
-  const navItems = isAdmin
-    ? [
-        ...NAV_ITEMS,
-        { icon: List, label: "Questions Management", path: "/admin/questions" },
-        { icon: BarChart3, label: "Reports", path: "/reports" },
-      ]
-    : NAV_ITEMS;
-
-  return (
-    <aside className={styles.sidebar}>
+    const navigate = useNavigate();
+    const { user, logout, isAdmin } = useAuth();
+    const navItems = isAdmin
+        ? [
+            ...NAV_ITEMS,
+            { icon: List, label: "Questions Management", path: "/admin/questions" },
+            { icon: BarChart3, label: "Reports", path: "/reports" },
+        ]
+        : NAV_ITEMS;
+    return (<aside className={styles.sidebar}>
       <div className={styles.sidebar__header}>
-        <div
-          className={styles.sidebar__branding}
-          onClick={() => navigate("/")}
-          title="Go to Home"
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
+        <div className={styles.sidebar__branding} onClick={() => navigate("/")} title="Go to Home" role="button" tabIndex={0} onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              navigate("/");
+                e.preventDefault();
+                navigate("/");
             }
-          }}
-        >
+        }}>
           <div className={styles.sidebar__logo} aria-hidden>
-            <MessageSquare className={styles["sidebar__logo-icon"]} size={20} />
+            <MessageSquare className={styles["sidebar__logo-icon"]} size={20}/>
           </div>
 
           <div className={styles.sidebar__brandCopy}>
@@ -67,59 +51,32 @@ export default function Sidebar() {
       <nav className={styles.sidebar__nav} aria-label="Main navigation">
         <p className={styles.sidebar__navLabel}>Navigate</p>
 
-        {navItems.map((item) => (
-          <div key={item.path} className={styles["sidebar__nav-item-wrapper"]}>
-            <NavLink
-              to={item.path}
-              className={({ isActive }) =>
-                `${styles.sidebar__link} ${
-                  isActive
-                    ? styles["sidebar__link--active"]
-                    : styles["sidebar__link--inactive"]
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <item.icon
-                    size={18}
-                    className={`${styles.sidebar__icon} ${
-                      isActive
-                        ? styles["sidebar__icon--active"]
-                        : styles["sidebar__icon--inactive"]
-                    }`}
-                  />
+        {navItems.map((item) => (<div key={item.path} className={styles["sidebar__nav-item-wrapper"]}>
+            <NavLink to={item.path} className={({ isActive }) => `${styles.sidebar__link} ${isActive
+                ? styles["sidebar__link--active"]
+                : styles["sidebar__link--inactive"]}`}>
+              {({ isActive }) => (<>
+                  <item.icon size={18} className={`${styles.sidebar__icon} ${isActive
+                    ? styles["sidebar__icon--active"]
+                    : styles["sidebar__icon--inactive"]}`}/>
                   <span>{item.label}</span>
-                </>
-              )}
+                </>)}
             </NavLink>
-          </div>
-        ))}
+          </div>))}
       </nav>
 
       <div className={styles.sidebar__footer}>
-        <button
-          type="button"
-          onClick={() => navigate("/questions/ask")}
-          className={styles.sidebar__button}
-        >
+        <button type="button" onClick={() => navigate("/questions/ask")} className={styles.sidebar__button}>
           New Question
         </button>
 
         <div className={styles.sidebar__user}>
           <div className={styles.sidebar__profile}>
             <div className={styles.sidebar__avatar}>
-              <img
-                src={
-                  user?.avatar ||
-                  `https://ui-avatars.com/api/?name=${
+              <img src={user?.avatar ||
+            `https:
                     user?.firstName || "User"
-                  }+${user?.lastName || ""}&background=random`
-                }
-                alt={`${user?.firstName || "User"} ${user?.lastName || ""}`}
-                className={styles["sidebar__avatar-image"]}
-                referrerPolicy="no-referrer"
-              />
+                  }+${user?.lastName || ""}&background=random`} alt={`${user?.firstName || "User"} ${user?.lastName || ""}`} className={styles["sidebar__avatar-image"]} referrerPolicy="no-referrer"/>
             </div>
 
             <div className={styles.sidebar__info}>
@@ -131,17 +88,11 @@ export default function Sidebar() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={logout}
-            className={styles.sidebar__logout}
-          >
-            <LogOut size={16} />
+          <button type="button" onClick={logout} className={styles.sidebar__logout}>
+            <LogOut size={16}/>
             <span>Logout</span>
           </button>
         </div>
       </div>
-    </aside>
-  );
+    </aside>);
 }
-

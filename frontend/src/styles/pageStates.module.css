@@ -1,15 +1,4 @@
-/**
- * pageStates.module.css
- * ---------------------
- * Reusable “empty / loading / error / muted panel” patterns for list-style pages.
- *
- * How to use (example):
- *   import ui from '../styles/pageStates.module.css';
- *   <div className={ui.pageStates__message}>Loading…</div>
- *
- * Add new variants here when you introduce more pages (e.g. notifications list).
- */
-
+/* Page States Module Css: Component and page presentation styles. */
 .pageStates__message {
   padding: var(--spacing-3xl) var(--spacing-xl);
   text-align: center;
@@ -48,8 +37,6 @@
   border: 1px dashed var(--border);
   background-color: var(--surface-container-low);
 }
-
-/* Full-width padded panel for static copy (e.g. “Coming soon” pages). */
 .pageStates__panel {
   padding: var(--spacing-2xl) var(--spacing-xl);
   text-align: center;

@@ -1,7 +1,4 @@
-/**
- * Layout.module.css: authenticated app chrome (sidebar offset + main padding).
- */
-
+/* Layout Module Css: Component and page presentation styles. */
 .layout {
     min-height: 100vh;
     background-color: var(--background);
@@ -21,8 +18,6 @@
     display: flex;
     flex-direction: column;
 }
-
-/* Centers page content on very wide monitors while keeping the orange token theme. */
 .layout__mainInner {
     width: 100%;
     max-width: var(--app-content-max, 80rem);

@@ -1,4 +1,4 @@
-
+/* Navbar Module Css: Component and page presentation styles. */
 .navbar {
   position: sticky;
   top: 0;
@@ -130,8 +130,6 @@
   align-items: center;
   gap: var(--spacing-md);
 }
-
-/* Notification bell */
 
 .navbar__notificationWrapper {
   position: relative;
@@ -364,8 +362,6 @@
   outline: none;
   box-shadow: var(--shadow-focus);
 }
-
-/* Mobile layout */
 
 @media (max-width: 640px) {
   .navbar {

@@ -1,7 +1,4 @@
-/* ==========================================
-   PROFILE SETTINGS PAGE
-========================================== */
-
+/* Profile Settings Module Css: Component and page presentation styles. */
 .page {
   display: grid;
   gap: 24px;
@@ -17,10 +14,6 @@
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
-
-/* ==========================================
-   PROFILE PANEL
-========================================== */
 
 .panel {
   background: var(--surface);
@@ -53,10 +46,6 @@
   border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
 
-/* ==========================================
-   DESCRIPTION & CALLOUTS
-========================================== */
-
 .muted {
   color: var(--text-secondary);
   font-size: 0.875rem;
@@ -75,10 +64,6 @@
   border-radius: var(--radius-md, 10px);
   margin-bottom: 4px;
 }
-
-/* ==========================================
-   AVATAR SECTION
-========================================== */
 
 .avatarRow {
   display: flex;
@@ -101,10 +86,6 @@
   flex-shrink: 0;
 }
 
-/* ==========================================
-   FORM
-========================================== */
-
 .form {
   display: grid;
   gap: 18px;
@@ -125,10 +106,6 @@
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 18px;
 }
-
-/* ==========================================
-   INPUT FIELDS
-========================================== */
 
 .page input {
   border: 1px solid var(--border);
@@ -183,10 +160,6 @@
   display: flex;
 }
 
-/* ==========================================
-   BUTTONS
-========================================== */
-
 .formActions {
   display: flex;
   align-items: center;
@@ -239,10 +212,6 @@
   box-shadow: 0 1px 3px color-mix(in srgb, var(--primary-dark, #c2410c) 25%, transparent);
 }
 
-/* ==========================================
-   ERROR & SUCCESS MESSAGES
-========================================== */
-
 .error,
 .success {
   display: flex;
@@ -265,10 +234,6 @@
   background: var(--success-light, #ecfdf5);
   border: 1px solid #a7f3d0;
 }
-
-/* ==========================================
-   RESPONSIVE DESIGN
-========================================== */
 
 @media (max-width: 600px) {
   .page {

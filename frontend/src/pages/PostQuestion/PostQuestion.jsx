@@ -1,3 +1,7 @@
+/**
+ * Post Question: React interface and interaction logic.
+ * Defines the module's responsibilities and public behavior.
+ */
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -43,30 +47,21 @@ const PostQuestion = () => {
   const textareaRef = useRef(null);
 
   const [formData, setFormData] = useState({
-    // Holds the user's input values for the question form
     title: "", // Question title input value
     content: "", // Question body/content input value
   });
-
-  // Field-level validation errors
   const [fieldErrors, setFieldErrors] = useState({
     title: "", // Error message for the title field
     content: "", // Error message for the content field
   });
-
-  // Submission & AI Coach states
   const [isSubmitting, setIsSubmitting] = useState(false); // True while publishing the question to the server
   const [isCoaching, setIsCoaching] = useState(false); // True while waiting for AI draft feedback
   const [error, setError] = useState(""); // General error message from server or network failures
   const [createdQuestion, setCreatedQuestion] = useState(null); // Stores the saved question data after posting
-
-  // AI Draft Coach state
   const [showCoach, setShowCoach] = useState(false); // Controls whether the AI coach panel is visible
   const [coachFeedback, setCoachFeedback] = useState(null); // Stores { feedback, suggestions } returned by AI
 
   const isBusy = isSubmitting || isCoaching; // True if either posting or AI coaching is in progress (used to disable actions)
-
-  // Validate title (5-255 chars) & content (min 10 chars)
   const validateForm = (data = formData) => {
     const errors = { title: "", content: "" };
     const trimmedTitle = data.title.trim();
@@ -85,8 +80,9 @@ const PostQuestion = () => {
     setFieldErrors(errors);
     return !errors.title && !errors.content;
   };
-
-  // Handle input changes and clear individual field errors once fixed
+  /**
+   * Updates form values and clears corrected field errors.
+   */
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -104,8 +100,6 @@ const PostQuestion = () => {
       setFieldErrors((prev) => ({ ...prev, content: "" }));
     }
   };
-
-  // Markdown toolbar helper for Bold, Italic, Code, and Link formatting
   const applyMarkdown = (type) => {
     const textarea = textareaRef.current;
     if (!textarea || isBusy) return;
@@ -154,8 +148,6 @@ const PostQuestion = () => {
       textarea.setSelectionRange(pos, pos);
     });
   };
-
-  // AI Draft Coach handler
   const handleGetAiFeedback = async () => {
     setError("");
     if (!validateForm()) return;
@@ -166,8 +158,6 @@ const PostQuestion = () => {
         title: formData.title.trim(),
         content: formData.content.trim(),
       });
-
-      // Normalize response whether backend returns { tips: [...] } or { data: { tips: [...] } }
       const payload = response?.data || response;
       setCoachFeedback({
         summary:
@@ -190,8 +180,9 @@ const PostQuestion = () => {
       setIsCoaching(false);
     }
   };
-
-  // Submit question handler
+  /**
+   * Submits a validated question to the forum.
+   */
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -221,8 +212,6 @@ const PostQuestion = () => {
       setIsSubmitting(false);
     }
   };
-
-  // Reset form for "Ask Another" action
   const handleAskAnother = () => {
     setFormData({ title: "", content: "" });
     setFieldErrors({ title: "", content: "" });
@@ -236,7 +225,7 @@ const PostQuestion = () => {
 
   return (
     <div className={styles.pageContainer}>
-      {/* Page Header */}
+      
       <header className={styles.pageHeader}>
         <span className={styles.eyebrow}>ASK THE COHORT</span>
         <h1 className={styles.pageTitle}>Publish to the forum</h1>
@@ -246,7 +235,7 @@ const PostQuestion = () => {
         </p>
       </header>
 
-      {/* SUCCESS STATE (post-question-success.png) */}
+      
       {createdQuestion ? (
         <section className={styles.successCard} aria-live="polite">
           <div className={styles.successIconWrapper}>
@@ -291,7 +280,7 @@ const PostQuestion = () => {
         </section>
       ) : (
         <>
-          {/* Guidelines Card */}
+          
           <section className={styles.guidelinesCard}>
             <h2 className={styles.guidelinesHeading}>
               Write questions people can answer in one pass
@@ -343,9 +332,9 @@ const PostQuestion = () => {
             </ul>
           </section>
 
-          {/* Form Card */}
+          
           <section className={styles.formCard}>
-            {/* Server/API Error Banner (post-question-error.png) */}
+            
             {error && (
               <div className={styles.errorBanner} role="alert">
                 {error}
@@ -353,7 +342,7 @@ const PostQuestion = () => {
             )}
 
             <form onSubmit={handleSubmit} noValidate>
-              {/* Title Field */}
+              
               <div className={styles.fieldGroup}>
                 <label htmlFor="question-title" className={styles.fieldLabel}>
                   Title
@@ -379,7 +368,7 @@ const PostQuestion = () => {
                 )}
               </div>
 
-              {/* Content / Details Field */}
+              
               <div className={styles.fieldGroup}>
                 <label htmlFor="question-content" className={styles.fieldLabel}>
                   What are the details of your problem?
@@ -460,7 +449,7 @@ const PostQuestion = () => {
                 )}
               </div>
 
-              {/* AI Suggestions Trigger Row */}
+              
               <div className={styles.aiTriggerRow}>
                 <button
                   type="button"
@@ -478,7 +467,7 @@ const PostQuestion = () => {
                 </span>
               </div>
 
-              {/* AI Draft Coach Panel */}
+              
               {showCoach && coachFeedback && (
                 <div className={styles.coachPanel}>
                   <div className={styles.coachHeader}>
@@ -514,7 +503,7 @@ const PostQuestion = () => {
 
               <hr className={styles.formDivider} />
 
-              {/* Footer Actions */}
+              
               <div className={styles.formActions}>
                 <button
                   type="button"

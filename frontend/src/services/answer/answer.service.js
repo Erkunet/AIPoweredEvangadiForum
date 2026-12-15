@@ -1,36 +1,31 @@
-import { apiClient as api } from "../core/api.client";
-
 /**
- * Post a new answer to a question._BIRHAN
- * Endpoint: POST /api/answers
+ * Answer Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
+ */
+import { apiClient as api } from "../core/api.client";
+/**
+ * Post Answer for this module's workflow.
  */
 export const postAnswer = async (questionId, content) => {
-  const response = await api.post("/api/answers", {
-    questionId,
-    content,
-  });
-
-  return response.data;
+    const response = await api.post("/api/answers", {
+        questionId,
+        content,
+    });
+    return response.data;
 };
-
 /**
- * Update (edit) an answer you posted.--KALEB
- * Endpoint: PUT /api/answers/:answerId
+ * Update Answer for this module's workflow.
  */
 export const updateAnswer = async (answerId, content) => {
-  const response = await api.put(`/api/answers/${answerId}`, {
-    content,
-  });
-
-  return response.data;
+    const response = await api.put(`/api/answers/${answerId}`, {
+        content,
+    });
+    return response.data;
 };
-
 /**
- * Delete an answer you posted.
- * Endpoint: DELETE /api/answers/:answerId
+ * Delete Answer for this module's workflow.
  */
 export const deleteAnswer = async (answerId) => {
-  const response = await api.delete(`/api/answers/${answerId}`);
-
-  return response.data;
+    const response = await api.delete(`/api/answers/${answerId}`);
+    return response.data;
 };

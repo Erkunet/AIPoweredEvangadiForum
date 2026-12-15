@@ -1,3 +1,4 @@
+/* Question Detail Module Css: Component and page presentation styles. */
 .pageWrapper {
   max-width: 1140px;
   margin: 0 auto;
@@ -616,4 +617,191 @@
   .layoutGrid {
     grid-template-columns: 1fr;
   }
+}
+.answerCard {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.answerEditForm {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fffaf5 0%, #ffffff 72%);
+  box-shadow: 0 8px 24px rgb(124 45 18 / 7%);
+  animation: editPanelIn 180ms ease both;
+}
+
+.answerEditTextarea {
+  width: 100%;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 14px 15px;
+  border: 1px solid #dbe3ee;
+  border-radius: 9px;
+  outline: none;
+  background: #ffffff;
+  color: #172033;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.answerEditTextarea:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 4px rgb(249 115 22 / 13%);
+}
+
+.answerEditTextarea:disabled {
+  background: #f8fafc;
+  cursor: wait;
+}
+
+.answerEditForm .charCounter {
+  justify-self: end;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.answerEditActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.secondaryBtn,
+.dangerBtn {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.secondaryBtn {
+  border-color: #dbe3ee;
+  background: #ffffff;
+  color: #475569;
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 7%);
+  transform: translateY(-1px);
+}
+
+.answerEditForm .submitBtn {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 17px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+  box-shadow: 0 4px 10px rgb(234 88 12 / 18%);
+  font-size: 12px;
+}
+
+.answerEditForm .submitBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f97316, #c2410c);
+  box-shadow: 0 6px 16px rgb(234 88 12 / 25%);
+  transform: translateY(-1px);
+}
+
+.dangerBtn {
+  border-color: #fecaca;
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgb(220 38 38 / 16%);
+}
+
+.dangerBtn:hover:not(:disabled) {
+  background: #b91c1c;
+  box-shadow: 0 6px 16px rgb(185 28 28 / 22%);
+  transform: translateY(-1px);
+}
+
+.secondaryBtn:focus-visible,
+.dangerBtn:focus-visible,
+.answerEditForm .submitBtn:focus-visible {
+  outline: 3px solid rgb(249 115 22 / 25%);
+  outline-offset: 2px;
+}
+
+.secondaryBtn:disabled,
+.dangerBtn:disabled,
+.answerEditForm .submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.deleteConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fff7f7, #ffffff);
+  animation: editPanelIn 180ms ease both;
+}
+
+.deleteConfirmText {
+  margin: 0;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deleteConfirm .answerEditActions {
+  margin-left: auto;
+  padding-top: 0;
+}
+
+.editedTag {
+  color: #ea580c;
+  font-weight: 600;
+}
+
+@keyframes editPanelIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 560px) {
+  .answerEditForm { padding: 13px; }
+  .answerEditActions { width: 100%; }
+  .answerEditActions > button { flex: 1; }
+  .deleteConfirm { align-items: stretch; }
+  .deleteConfirm .answerEditActions { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answerCard,
+  .answerEditForm,
+  .deleteConfirm,
+  .secondaryBtn,
+  .dangerBtn,
+  .answerEditForm .submitBtn { animation: none; transition: none; }
 }

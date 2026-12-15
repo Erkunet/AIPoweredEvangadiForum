@@ -1,8 +1,4 @@
-/**
- * Full-screen loading state while AuthContext checks localStorage / session.
- * Keeps spinner styles out of JSX so user can tweak animation in one place.
- */
-
+/* Protected Route Module Css: Component and page presentation styles. */
 .protectedRoute__screen {
   display: flex;
   flex-direction: column;

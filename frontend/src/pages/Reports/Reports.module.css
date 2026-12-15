@@ -1,7 +1,4 @@
-/* ==========================================
-   REPORTS PAGE
-========================================== */
-
+/* Reports Module Css: Component and page presentation styles. */
 .page {
     display: grid;
     gap: 24px;
@@ -9,10 +6,6 @@
     min-width: 0;
     color: var(--text-primary);
 }
-
-/* ==========================================
-   PAGE HEADING
-========================================== */
 
 .heading {
     display: flex;
@@ -34,10 +27,6 @@
     font-size: var(--text-sm);
     line-height: 1.6;
 }
-
-/* ==========================================
-   REFRESH BUTTON
-========================================== */
 
 .refreshButton {
     display: inline-flex;
@@ -71,10 +60,6 @@
     outline-offset: 2px;
 }
 
-/* ==========================================
-   REPORT PANEL
-========================================== */
-
 .panel {
     min-width: 0;
     padding: 20px;
@@ -103,10 +88,6 @@
     font-size: var(--text-lg);
     font-weight: var(--font-semibold);
 }
-
-/* ==========================================
-   STATISTICS GRID
-========================================== */
 
 .statsGrid {
     display: grid;
@@ -157,10 +138,6 @@
     line-height: 1.2;
 }
 
-/* ==========================================
-   STATISTICS ICON COLORS
-========================================== */
-
 .orange {
     background: var(--primary-light);
     color: var(--primary-dark);
@@ -186,20 +163,12 @@
     color: #b91c1c;
 }
 
-/* ==========================================
-   TWO COLUMN LAYOUT
-========================================== */
-
 .twoColumns {
     display: grid;
     grid-template-columns:
         repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
-
-/* ==========================================
-   USER ROLE DISTRIBUTION
-========================================== */
 
 .roleGrid {
     display: grid;
@@ -238,10 +207,6 @@
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
 }
-
-/* ==========================================
-   PROGRESS BARS
-========================================== */
 
 .progressList {
     display: grid;
@@ -284,10 +249,6 @@
     transition: width 0.35s ease;
 }
 
-/* ==========================================
-   CHART COLORS
-========================================== */
-
 .fill_orange {
     background: var(--primary);
 }
@@ -307,10 +268,6 @@
 .fill_red {
     background: var(--error);
 }
-
-/* ==========================================
-   ACCOUNT SUMMARY
-========================================== */
 
 .summaryBox {
     display: flex;
@@ -333,10 +290,6 @@
     color: var(--primary-dark);
     font-size: var(--text-2xl);
 }
-
-/* ==========================================
-   MONTHLY ACTIVITY CHART
-========================================== */
 
 .legend {
     display: flex;
@@ -415,10 +368,6 @@
     transition: width 0.35s ease;
 }
 
-/* ==========================================
-   REPORT TABLES
-========================================== */
-
 .tableWrap {
     width: 100%;
     overflow-x: auto;
@@ -454,10 +403,6 @@
     border-bottom: none;
 }
 
-/* ==========================================
-   RANK NUMBER
-========================================== */
-
 .rank {
     display: inline-flex;
     align-items: center;
@@ -470,10 +415,6 @@
     font-weight: var(--font-semibold);
     font-size: var(--text-xs);
 }
-
-/* ==========================================
-   QUESTION LINKS
-========================================== */
 
 .questionLink {
     display: inline-block;
@@ -496,10 +437,6 @@
     outline-offset: 2px;
 }
 
-/* ==========================================
-   ANSWER CONTENT
-========================================== */
-
 .answerContent {
     display: -webkit-box;
     min-width: 160px;
@@ -511,10 +448,6 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
-
-/* ==========================================
-   VOTES AND COMMENTS
-========================================== */
 
 .voteCount,
 .commentCount {
@@ -538,10 +471,6 @@
     background: var(--info-light);
 }
 
-/* ==========================================
-   LOADING AND EMPTY STATES
-========================================== */
-
 .empty {
     margin: 0;
     padding: 30px 16px;
@@ -549,10 +478,6 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
 }
-
-/* ==========================================
-   ERROR MESSAGE
-========================================== */
 
 .error {
     margin: 0;
@@ -563,10 +488,6 @@
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
 }
-
-/* ==========================================
-   REFRESH ANIMATION
-========================================== */
 
 .spin {
     animation: spin 1s linear infinite;
@@ -581,10 +502,6 @@
         transform: rotate(360deg);
     }
 }
-
-/* ==========================================
-   RESPONSIVE DESIGN
-========================================== */
 
 @media (max-width: 1000px) {
 
@@ -667,9 +584,6 @@
     }
 
 }
-/* ==========================================
-   UNANSWERED QUESTION PAGINATION
-========================================== */
 
 .paginationSummary {
     margin: 0 0 16px;

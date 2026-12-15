@@ -1,16 +1,8 @@
-/* ==========================================
-   NEW - NOTIFICATION CONTAINER
-========================================== */
-
+/* Notification Bell Module Css: Component and page presentation styles. */
 .notification {
     position: relative;
     flex-shrink: 0;
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION BELL
-========================================== */
 
 .notification__bell {
     position: relative;
@@ -44,11 +36,6 @@
     outline-offset: 2px;
 }
 
-
-/* ==========================================
-   NEW - UNREAD COUNT BADGE
-========================================== */
-
 .notification__badge {
     position: absolute;
 
@@ -75,11 +62,6 @@
     border: 2px solid var(--surface);
 }
 
-
-/* ==========================================
-   NEW - NOTIFICATION DROPDOWN
-========================================== */
-
 .notification__dropdown {
     position: absolute;
 
@@ -100,11 +82,6 @@
 
     overflow: hidden;
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION HEADER
-========================================== */
 
 .notification__header {
     display: flex;
@@ -139,11 +116,6 @@
     font-size: var(--text-xs);
 }
 
-
-/* ==========================================
-   NEW - CONNECTION STATUS
-========================================== */
-
 .notification__online,
 .notification__offline {
     width: 8px;
@@ -161,11 +133,6 @@
 .notification__offline {
     background: var(--text-placeholder);
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION TOOLBAR
-========================================== */
 
 .notification__toolbar {
     display: flex;
@@ -222,11 +189,6 @@
     color: var(--primary);
 }
 
-
-/* ==========================================
-   NEW - NOTIFICATION FILTERS
-========================================== */
-
 .notification__filters {
     display: flex;
 
@@ -263,11 +225,6 @@
 
     color: var(--primary-dark);
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION LIST
-========================================== */
 
 .notification__list {
     max-height: min(420px, 55vh);
@@ -330,11 +287,6 @@
     cursor: pointer;
 }
 
-
-/* ==========================================
-   NEW - NOTIFICATION ITEM ICON
-========================================== */
-
 .notification__itemIcon {
     width: 38px;
     height: 38px;
@@ -351,11 +303,6 @@
 
     flex-shrink: 0;
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION ITEM CONTENT
-========================================== */
 
 .notification__body {
     flex: 1;
@@ -408,11 +355,6 @@
     flex-shrink: 0;
 }
 
-
-/* ==========================================
-   NEW - DELETE NOTIFICATION
-========================================== */
-
 .notification__delete {
     display: flex;
 
@@ -436,11 +378,6 @@
 
     color: var(--error);
 }
-
-
-/* ==========================================
-   NEW - EMPTY STATE
-========================================== */
 
 .notification__empty {
     display: flex;
@@ -471,11 +408,6 @@
     color: var(--text-primary);
 }
 
-
-/* ==========================================
-   NEW - NOTIFICATION ERROR
-========================================== */
-
 .notification__error {
     padding: var(--spacing-sm);
 
@@ -489,11 +421,6 @@
 
     font-size: var(--text-xs);
 }
-
-
-/* ==========================================
-   NEW - NOTIFICATION FOOTER
-========================================== */
 
 .notification__footer {
     padding: var(--spacing-sm);
@@ -509,11 +436,6 @@
     text-align: center;
 }
 
-
-/* ==========================================
-   NEW - DISABLED BUTTONS
-========================================== */
-
 .notification button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -523,11 +445,6 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
-
-
-/* ==========================================
-   NEW - RESPONSIVE NOTIFICATIONS
-========================================== */
 
 @media (max-width: 640px) {
 

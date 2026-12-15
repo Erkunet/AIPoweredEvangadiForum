@@ -1,87 +1,53 @@
-import { apiClient } from '../core/api.client.js';
-
 /**
- * NEW - Get notifications.
+ * Notification Service Js: Application logic and supporting utilities.
+ * Defines the module's responsibilities and public behavior.
  */
-async function getNotifications({
-  unread = false,
-  limit = 50,
-  signal,
-} = {}) {
-
-  const response = await apiClient.get(
-    '/api/notifications',
-    {
-      params: {
-        unread,
-        limit,
-      },
-      signal,
-    }
-  );
-
-  return response.data;
-
-}
-
-
+import { apiClient } from '../core/api.client.js';
 /**
- * NEW - Get unread notification count.
+ * Get Notifications for this module's workflow.
+ */
+async function getNotifications({ unread = false, limit = 50, signal, } = {}) {
+    const response = await apiClient.get('/api/notifications', {
+        params: {
+            unread,
+            limit,
+        },
+        signal,
+    });
+    return response.data;
+}
+/**
+ * Get Unread Count for this module's workflow.
  */
 async function getUnreadCount() {
-
-  const response = await apiClient.get(
-    '/api/notifications/unread-count'
-  );
-
-  return response.data;
-
+    const response = await apiClient.get('/api/notifications/unread-count');
+    return response.data;
 }
-
-
 /**
- * NEW - Mark notification as read.
+ * Mark As Read for this module's workflow.
  */
 async function markAsRead(notificationId) {
-
-  const response = await apiClient.patch(
-    `/api/notifications/${notificationId}/read`
-  );
-
-  return response.data;
-
+    const response = await apiClient.patch(`/api/notifications/${notificationId}/read`);
+    return response.data;
 }
-
-
 /**
- * NEW - Mark all notifications as read.
+ * Mark All As Read for this module's workflow.
  */
 async function markAllAsRead() {
-
-  const response = await apiClient.patch(
-    '/api/notifications/read-all'
-  );
-
-  return response.data;
-
+    const response = await apiClient.patch('/api/notifications/read-all');
+    return response.data;
 }
-
 /**
- * NEW - Delete notification.
+ * Delete Notification for this module's workflow.
  */
 async function deleteNotification(notificationId) {
-
-  const response = await apiClient.delete(
-    `/api/notifications/${notificationId}`
-  );
-
-  return response.data;
-
+    const response = await apiClient.delete(`/api/notifications/${notificationId}`);
+    return response.data;
 }
 export const notificationService = {
-  getNotifications,
-  getUnreadCount,
-  markAsRead,
-  markAllAsRead,
-  deleteNotification,
+    getNotifications,
+    getUnreadCount,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
 };
